@@ -126,13 +126,17 @@ impl ChatView {
             _ => t!(cx, "chat-permission"),
         };
         let monospace = crate::settings::get(cx).font_family.clone();
-        let mut buttons = div().flex().flex_wrap().gap(px(6.));
+        // Wrapping the row moves whole buttons. Each label also needs a finite
+        // width so a long command can wrap inside its own hit target.
+        let mut buttons = div().w_full().flex_none().flex().flex_wrap().gap(px(6.));
         for (number, option) in request.options.iter().enumerate() {
             let id = option.option_id.clone();
             let allows = option.allows();
             buttons = buttons.child(
                 div()
                     .id(("permission", number))
+                    .max_w_full()
+                    .min_w_0()
                     .px(px(12.))
                     .py(px(5.))
                     .rounded(px(6.))
@@ -228,7 +232,15 @@ impl ChatView {
                         .child(t!(cx, "chat-permission-long")),
                 )
             })
-            .child(buttons)
+            .child(with_scrollbar(
+                div()
+                    .id("permission-options")
+                    .max_h(px(220.))
+                    .overflow_y_scroll()
+                    .track_scroll(&self.options_scroll)
+                    .child(buttons),
+                &self.options_scroll,
+            ))
     }
 }
 

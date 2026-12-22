@@ -362,6 +362,7 @@ pub struct ChatView {
     /// Questions waiting for an answer, the oldest first: tools can run side by side.
     permissions: std::collections::VecDeque<PermissionRequest>,
     permission_scroll: ScrollHandle,
+    options_scroll: ScrollHandle,
     usage: Option<(u64, u64)>,
     turn_usage: Option<TurnUsage>,
     /// The agent's own split of the context, when it reports one.
@@ -590,6 +591,7 @@ impl ChatView {
             model_menu_closed: None,
             permissions: Default::default(),
             permission_scroll: ScrollHandle::new(),
+            options_scroll: ScrollHandle::new(),
             usage: None,
             turn_usage: None,
             categories: None,
@@ -1528,11 +1530,21 @@ impl ChatView {
                 cx.emit(ChatEvent::Activity);
             }
             Event::Permission(request) => {
+                if self.permissions.is_empty() {
+                    self.reset_permission_scroll();
+                }
                 self.permissions.push_back(request);
                 cx.emit(ChatEvent::NeedsPermission);
             }
             // Answered where the agent asked it.
             Event::Withdrawn { request_id, .. } => {
+                if self
+                    .permissions
+                    .front()
+                    .is_some_and(|r| r.request_id == request_id)
+                {
+                    self.reset_permission_scroll();
+                }
                 self.permissions
                     .retain(|request| request.request_id != request_id);
                 cx.emit(ChatEvent::Activity);
@@ -2521,6 +2533,11 @@ impl ChatView {
         true
     }
 
+    fn reset_permission_scroll(&self) {
+        self.permission_scroll.set_offset(Point::default());
+        self.options_scroll.set_offset(Point::default());
+    }
+
     fn answer(&mut self, option_id: Option<String>, cx: &mut Context<Self>) {
         // Its question stays open until it is answered there.
         let shows_cli = self.permissions.front().is_some_and(|request| {
@@ -2535,7 +2552,7 @@ impl ChatView {
         }
         if let (Some(client), Some(request)) = (&self.client, self.permissions.pop_front()) {
             client.answer_permission(&request, option_id.as_deref());
-            self.permission_scroll.set_offset(Point::default());
+            self.reset_permission_scroll();
             cx.emit(ChatEvent::Activity);
         }
         cx.notify();
