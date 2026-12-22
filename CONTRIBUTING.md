@@ -157,3 +157,16 @@ To maintain a new language, open an issue with the translation template.
 ## Licensing of Contributions
 
 Mansio is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in Mansio by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+
+## Publishing a release
+
+Update the workspace version and Cargo.lock, move the release notes from Unreleased to a matching `## [X.Y.Z]` heading in CHANGELOG.md, and merge to main. From the clean, updated main branch, run the following with the intended version.
+
+```sh
+version=1.0.0-rc.1
+GITHUB_REF_NAME="v$version" scripts/release.sh check
+git tag -a "v$version" -m "Mansio $version"
+git push origin "refs/tags/v$version"
+```
+
+Pushing the tag publishes a GitHub Release after CI and both macOS builds pass. Versions with a suffix such as `-rc.1` are prereleases. Regular branch pushes never publish. For transient failures, rerun failed jobs on the same tag. Never move a published tag.

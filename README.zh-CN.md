@@ -1,8 +1,8 @@
 # Mansio｜纯 Rust + GPUI 的 macOS 编程 Agent 工作台
 
-[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [下载 macOS 版](https://github.com/Char1esOrz/Mansio/releases)
 
-<!-- i18n-source: README.md @ blob:4220f81ed7797b997cad41d0d5094907213f5bde -->
+<!-- i18n-source: README.md @ blob:15557fba8949bec158c889633c100f3134fc41eb -->
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#许可证)
 [![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](#系统要求)

@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
+## [1.0.0-rc.1]
+
+### Languages and documentation
 
 - Japanese and Traditional Chinese interfaces, macOS permission prompts and quick starts.
 - A source map for coding agents and a documentation index in `llms.txt`.
@@ -15,8 +17,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The README now shows the current GPUI interface using simulated projects and sessions.
 - System language matching honors Chinese script preferences and the order of preferred languages.
-
-## [1.0.0-rc.1]
 
 ### Fixed
 

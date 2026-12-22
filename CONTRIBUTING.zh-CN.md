@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **简体中文**
 
-<!-- i18n-source: CONTRIBUTING.md @ blob:2a0a809117a23af1291a4c2041cb3ac512944543 -->
+<!-- i18n-source: CONTRIBUTING.md @ blob:64bab837930aaf8a0763006635390b8547fc1ae9 -->
 
 > 本文译自英文版，内容不一致时以英文版为准。
 
@@ -161,3 +161,16 @@ Mansio 从第一天起就做本地化，完整规范见 [docs/zh-CN/i18n.md](doc
 ## 贡献的授权
 
 Mansio 采用 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 双许可证。除非你另行明确声明，否则你有意提交并纳入 Mansio 的任何贡献（按 Apache-2.0 许可证的定义），都将按上述方式双重授权，不附加任何其他条款或条件。
+
+## 发布版本
+
+更新工作区版本号和 Cargo.lock，将 CHANGELOG.md 中待发布的内容移到对应的 `## [X.Y.Z]` 标题下，合并到 main。确认本地 main 已同步且工作区干净后，将示例版本号替换成待发布版本。
+
+```sh
+version=1.0.0-rc.1
+GITHUB_REF_NAME="v$version" scripts/release.sh check
+git tag -a "v$version" -m "Mansio $version"
+git push origin "refs/tags/v$version"
+```
+
+推送标签后，CI 和两种架构的 macOS 构建全部通过才会自动发布。带有 `-rc.1` 等后缀的版本会标为预发布。日常分支推送不会发布。遇到临时故障，可在原标签上重跑失败的任务。请勿移动已发布的标签。

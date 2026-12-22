@@ -8,7 +8,20 @@ permissions:
   contents: read
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: scripts/release.sh check
+
+  checks:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: validate
     name: Build for ${{ matrix.arch }}
     runs-on: macos-15
     strategy:
@@ -26,44 +39,30 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
-      - name: Build and verify local disk image
+      - name: Build and verify disk image and ZIP
         env:
           MANSIO_TARGET: ${{ matrix.target }}
-        run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          test "v$version" = "$GITHUB_REF_NAME"
-          scripts/dmg.sh
-      - name: Archive
-        run: |
-          dir="target/${{ matrix.target }}/release/bundle.noindex"
-          name="Mansio-${GITHUB_REF_NAME#v}-macos-${{ matrix.arch }}"
-          cp "$dir/Mansio-${GITHUB_REF_NAME#v}-${{ matrix.arch }}-local.dmg" "$name.dmg"
-          ditto -c -k --norsrc --keepParent "$dir/Mansio.app" "$name.zip"
-          for file in "$name.zip" "$name.dmg"; do
-            shasum -a 256 "$file" > "$file.sha256"
-          done
+        run: scripts/release.sh archive "${{ matrix.arch }}"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.arch }}
-          path: Mansio-*
+          path: dist/Mansio-*
+          if-no-files-found: error
 
   publish:
-    name: Publish a draft release
-    needs: build
+    name: Publish GitHub Release
+    needs: [checks, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
+          path: dist
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          notes=$(awk -v v="$version" '$0 ~ "^## \\[?"v {found=1; next} found && /^## / {exit} found' CHANGELOG.md)
-          flags=(--draft --verify-tag)
-          if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --title "Mansio $version" \
-            --notes "${notes:-See CHANGELOG.md.}" Mansio-*
+        run: scripts/release.sh publish

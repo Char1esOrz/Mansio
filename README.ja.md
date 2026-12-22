@@ -1,8 +1,8 @@
 # Mansio — Rust と GPUI で作る macOS 向け AI コーディングエージェントの作業環境
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **日本語**
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **日本語** · [macOS 版をダウンロード](https://github.com/Char1esOrz/Mansio/releases)
 
-<!-- i18n-source: README.md @ blob:4220f81ed7797b997cad41d0d5094907213f5bde -->
+<!-- i18n-source: README.md @ blob:15557fba8949bec158c889633c100f3134fc41eb -->
 
 Claude Code、Codex、Antigravity（`agy`）、pi の会話をプロジェクトごとにまとめて検索できます。アプリ本体とネイティブ UI は Rust で実装し、描画には Zed と同じ [GPUI](https://www.gpui.rs/) を使っています。
 
