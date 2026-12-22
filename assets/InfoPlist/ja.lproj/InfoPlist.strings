@@ -1,0 +1,7 @@
+"NSLocalNetworkUsageDescription" = "Mansio で動くエージェントがローカルネットワーク上のサーバーや機器にアクセスします。";
+"NSAppleEventsUsageDescription" = "Mansio で動くエージェントがほかのアプリを操作します。";
+"NSDesktopFolderUsageDescription" = "Mansio またはエージェントがデスクトップのファイルを開きます。";
+"NSDocumentsFolderUsageDescription" = "Mansio またはエージェントが書類フォルダ内のファイルを開きます。";
+"NSDownloadsFolderUsageDescription" = "Mansio またはエージェントがダウンロードフォルダ内のファイルを開きます。";
+"NSNetworkVolumesUsageDescription" = "Mansio またはエージェントがネットワークボリューム上のファイルを開きます。";
+"NSRemovableVolumesUsageDescription" = "Mansio またはエージェントがリムーバブルボリューム上のファイルを開きます。";

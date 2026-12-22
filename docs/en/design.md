@@ -228,7 +228,7 @@ docs/en, docs/zh-CN
 - Shortcuts: `⌘K` switch session, `⌘T` new session, `⌘/` for the rest.
 - Light, dark or as the system. Colors and the five text sizes of the chrome are defined in `theme.rs`; views do not use literal values. The user's text size scales all five, and rows whose height depends on their text use `theme::scaled`.
 - A first launch never starts an agent in the home directory: picking an agent opens the dialog that asks for a project. Agents that the shell of a terminal tab would not find link to their official installation instructions; Mansio does not install anything itself.
-- **Localized from day one.** English and Simplified Chinese ship in v1. No user-facing string is hard-coded, and the language can be switched at runtime. See [i18n.md](i18n.md).
+- **Localized from day one.** The UI ships in English, Simplified Chinese, Traditional Chinese and Japanese. No user-facing string is hard-coded, and the language can be switched at runtime. See [i18n.md](i18n.md).
 
 ## 8. Implementation notes
 

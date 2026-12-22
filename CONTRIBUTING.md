@@ -63,11 +63,17 @@ To keep your own data out of a test, start the app with other directories:
 open --env MANSIO_DATA_DIR=/tmp/mansio-data target/debug/bundle.noindex/Mansio.app
 
 # Invented projects and sessions too, for screenshots
-scripts/demo-home.py /tmp/mansio-demo
-open --env HOME=/private/tmp/mansio-demo --env SHELL=/bin/zsh target/debug/bundle.noindex/Mansio.app
+scratch=$(mktemp -d)
+demo=$(scripts/demo-home.py "$scratch/home") || exit 1
+open -n --env HOME="$demo" --env SHELL=/bin/zsh --env ZDOTDIR="$demo" \
+  --env MANSIO_DATA_DIR="$demo/Library/Application Support/Mansio" \
+  --env CODEX_HOME="$demo/.codex" --env CLAUDE_CONFIG_DIR="$demo/.claude" \
+  --env PI_CODING_AGENT_DIR="$demo/.pi/agent" \
+  --env PI_CODING_AGENT_SESSION_DIR="$demo/.pi/agent/sessions" \
+  target/debug/bundle.noindex/Mansio.app
 ```
 
-Please take screenshots for issues and pull requests this way, so that they do not show your own sessions.
+Use synthetic data for public demos. Setting `MANSIO_DATA_DIR` alone leaves agent histories visible. Confirm that the sidebar contains only the fictional atlas, ledger and field-notes projects before exporting the app window.
 
 Where things are:
 

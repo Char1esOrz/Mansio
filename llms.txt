@@ -1,0 +1,24 @@
+# Mansio
+
+> Open-source macOS workspace for AI coding agents. Native UI and application logic in Rust with GPUI. Search, resume and compare terminal sessions, review a diff per prompt, and restore code with Git checkpoints.
+
+Claude Code, Codex and Antigravity (agy) support chat and CLI views. pi runs in a terminal with session history. Custom CLIs run in terminal tabs without indexed history. Requires macOS 13+, Git and an installed agent CLI for live sessions. The app stores its own data locally. Each agent manages its own authentication and network access.
+
+## Using Mansio
+
+- [Repository and build instructions](https://github.com/Char1esOrz/Mansio#building-from-source)
+- [User guide](https://raw.githubusercontent.com/Char1esOrz/Mansio/main/docs/en/guide.md): session search, scheduled tasks, permissions, code review and restore.
+- [Release history](https://raw.githubusercontent.com/Char1esOrz/Mansio/main/CHANGELOG.md)
+
+## Working on Mansio
+
+- [Agent guide](https://raw.githubusercontent.com/Char1esOrz/Mansio/main/AGENTS.md): source map, tests, commands and data boundaries.
+- [Architecture](https://raw.githubusercontent.com/Char1esOrz/Mansio/main/docs/en/design.md): GPUI, terminal emulation, agent adapters and local storage.
+- [Internationalization](https://raw.githubusercontent.com/Char1esOrz/Mansio/main/docs/en/i18n.md)
+- [Security policy](https://github.com/Char1esOrz/Mansio/security/policy)
+
+## Other languages
+
+- [简体中文](https://github.com/Char1esOrz/Mansio/blob/main/README.zh-CN.md)
+- [繁體中文](https://github.com/Char1esOrz/Mansio/blob/main/README.zh-TW.md)
+- [日本語](https://github.com/Char1esOrz/Mansio/blob/main/README.ja.md)

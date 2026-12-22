@@ -1,0 +1,7 @@
+"NSLocalNetworkUsageDescription" = "在 Mansio 中執行的 agent 需要存取你網路中的伺服器和裝置。";
+"NSAppleEventsUsageDescription" = "在 Mansio 中執行的 agent 要控制另一個應用程式。";
+"NSDesktopFolderUsageDescription" = "Mansio 或在其中執行的 agent 要開啟這個資料夾裡的檔案。";
+"NSDocumentsFolderUsageDescription" = "Mansio 或在其中執行的 agent 要開啟這個資料夾裡的檔案。";
+"NSDownloadsFolderUsageDescription" = "Mansio 或在其中執行的 agent 要開啟這個資料夾裡的檔案。";
+"NSNetworkVolumesUsageDescription" = "Mansio 或在其中執行的 agent 要開啟這個網路卷宗上的檔案。";
+"NSRemovableVolumesUsageDescription" = "Mansio 或在其中執行的 agent 要開啟這個卷宗上的檔案。";

@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **简体中文**
 
-<!-- i18n-source: CONTRIBUTING.md @ blob:9f44bb420b69d4a5e1207f8d676d8f748f43b7ea -->
+<!-- i18n-source: CONTRIBUTING.md @ blob:2a0a809117a23af1291a4c2041cb3ac512944543 -->
 
 > 本文译自英文版，内容不一致时以英文版为准。
 
@@ -67,11 +67,17 @@ scripts/signing-identity.sh  # 运行一次：让 macOS 权限在多次构建间
 open --env MANSIO_DATA_DIR=/tmp/mansio-data target/debug/bundle.noindex/Mansio.app
 
 # 连项目和会话也用虚构的，适合截图
-scripts/demo-home.py /tmp/mansio-demo
-open --env HOME=/private/tmp/mansio-demo --env SHELL=/bin/zsh target/debug/bundle.noindex/Mansio.app
+scratch=$(mktemp -d)
+demo=$(scripts/demo-home.py "$scratch/home") || exit 1
+open -n --env HOME="$demo" --env SHELL=/bin/zsh --env ZDOTDIR="$demo" \
+  --env MANSIO_DATA_DIR="$demo/Library/Application Support/Mansio" \
+  --env CODEX_HOME="$demo/.codex" --env CLAUDE_CONFIG_DIR="$demo/.claude" \
+  --env PI_CODING_AGENT_DIR="$demo/.pi/agent" \
+  --env PI_CODING_AGENT_SESSION_DIR="$demo/.pi/agent/sessions" \
+  target/debug/bundle.noindex/Mansio.app
 ```
 
-给 issue 和 PR 截图时请用这种方式，以免露出你自己的会话。
+宣传图和公开演示只使用模拟数据。仅设置 `MANSIO_DATA_DIR` 无法隔离各 Agent 自己的会话。确认侧栏只有 atlas、ledger 和 field-notes 三个演示项目，再导出应用窗口。
 
 代码结构：
 

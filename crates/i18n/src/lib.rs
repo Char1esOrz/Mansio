@@ -184,8 +184,32 @@ pub fn negotiate(requested: &[LanguageIdentifier]) -> Vec<LanguageIdentifier> {
     }
     let mut available = available_locale_ids();
     available.retain(|id| *id != PSEUDO_LOCALE);
+    // macOS may specify only a Chinese script. Fluent's region fallback can
+    // otherwise choose the first Chinese bundle even for Traditional Chinese.
+    let requested: Vec<_> = requested
+        .iter()
+        .map(|id| {
+            if id.language.as_str() == "zh" && !available.contains(id) {
+                let traditional = match id.script.as_ref().map(|s| s.as_str()) {
+                    Some("Hant") => true,
+                    Some("Hans") => false,
+                    _ => matches!(
+                        id.region.as_ref().map(|r| r.as_str()),
+                        Some("TW" | "HK" | "MO")
+                    ),
+                };
+                if traditional {
+                    langid!("zh-TW")
+                } else {
+                    langid!("zh-CN")
+                }
+            } else {
+                id.clone()
+            }
+        })
+        .collect();
     let mut chain: Vec<LanguageIdentifier> = negotiate_languages(
-        requested,
+        &requested,
         &available,
         Some(&SOURCE_LOCALE),
         NegotiationStrategy::Filtering,
@@ -193,7 +217,9 @@ pub fn negotiate(requested: &[LanguageIdentifier]) -> Vec<LanguageIdentifier> {
     .into_iter()
     .cloned()
     .collect();
-    chain.retain(|id| *id != SOURCE_LOCALE);
+    if let Some(index) = chain.iter().position(|id| *id == SOURCE_LOCALE) {
+        chain.truncate(index);
+    }
     chain.push(SOURCE_LOCALE);
     chain
 }
@@ -278,7 +304,12 @@ mod tests {
     #[test]
     fn negotiation_maps_regional_and_script_variants() {
         assert_eq!(negotiate(&ids(&["zh-Hans-CN"]))[0], langid!("zh-CN"));
-        assert_eq!(negotiate(&ids(&["en-GB"]))[0], SOURCE_LOCALE);
+        for tag in ["zh-Hant-TW", "zh-Hant", "zh-HK", "zh-TW", "zh-MO"] {
+            assert_eq!(negotiate(&ids(&[tag]))[0], langid!("zh-TW"), "{tag}");
+        }
+        assert_eq!(negotiate(&ids(&["ja-JP"]))[0], langid!("ja"));
+        assert_eq!(negotiate(&ids(&["zh-Hans-HK"]))[0], langid!("zh-CN"));
+        assert_eq!(negotiate(&ids(&["en-GB", "ja"]))[0], SOURCE_LOCALE);
         assert_eq!(negotiate(&ids(&["fr-FR", "zh-CN"]))[0], langid!("zh-CN"));
     }
 
@@ -304,6 +335,25 @@ mod tests {
         let zh = Localizer::for_requested(&ids(&["zh-CN"]));
         assert_eq!(tr!(zh, "session-count", count = 1), "1 个会话");
         assert_eq!(tr!(zh, "session-list-title"), "会话");
+    }
+
+    #[test]
+    fn new_locales_format_counts_and_exit_codes() {
+        for (tag, name, sessions, exit) in [
+            (
+                "ja-JP",
+                "日本語",
+                "2 件のセッション",
+                "プログラムが終了しました。",
+            ),
+            ("zh-Hant-TW", "繁體中文", "2 個工作階段", "程式已結束。"),
+        ] {
+            let l = Localizer::for_requested(&ids(&[tag]));
+            assert_eq!(l.tr(NATIVE_NAME_ID), name);
+            assert_eq!(tr!(l, "session-count", count = 2), sessions);
+            assert_eq!(tr!(l, "terminal-exited", code = "unknown"), exit);
+            assert!(tr!(l, "terminal-exited", code = 27).contains("27"));
+        }
     }
 
     #[test]
