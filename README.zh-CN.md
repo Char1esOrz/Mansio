@@ -1,13 +1,13 @@
 # Mansio｜纯 Rust + GPUI 的 macOS 编程 Agent 工作台
 
-[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [下载 macOS 版](https://github.com/Char1esOrz/Mansio/releases)
+[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [下载 macOS 版](https://github.com/Char1esOrz/Mansio/releases/latest)
 
-<!-- i18n-source: README.md @ blob:15557fba8949bec158c889633c100f3134fc41eb -->
+<!-- i18n-source: README.md @ blob:421d73f402f301792d20096d6e5134573f89c159 -->
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#许可证)
 [![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](#系统要求)
 [![Built with Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
-[![Status: RC 1](https://img.shields.io/badge/status-RC%201-blue.svg)](#项目状态)
+[![Status: Stable](https://img.shields.io/badge/status-stable-brightgreen.svg)](#项目状态)
 
 **在一个原生窗口里管理 Claude Code、Codex、Antigravity 和 pi。**
 
@@ -88,7 +88,7 @@ Claude Code、Codex 和 Antigravity 支持聊天与 CLI 两种视图。pi 与自
 
 ## 项目状态
 
-**1.0.0-rc.1** 可在 macOS 上从源码构建。本机编译和使用无需 Apple 开发者账号。下载的安装包未经 Apple 公证。
+**1.0.0** 是首个正式版，支持 Apple 芯片和 Intel Mac。本机编译和使用无需 Apple 开发者账号。下载的安装包未经 Apple 公证。
 
 ## 系统要求
 

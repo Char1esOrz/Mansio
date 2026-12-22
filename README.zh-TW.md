@@ -1,8 +1,8 @@
 # Mansio｜以純 Rust 與 GPUI 打造的 macOS 程式開發 Agent 工作台
 
-[English](README.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [日本語](README.ja.md) · [下載 macOS 版](https://github.com/Char1esOrz/Mansio/releases)
+[English](README.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [日本語](README.ja.md) · [下載 macOS 版](https://github.com/Char1esOrz/Mansio/releases/latest)
 
-<!-- i18n-source: README.md @ blob:15557fba8949bec158c889633c100f3134fc41eb -->
+<!-- i18n-source: README.md @ blob:421d73f402f301792d20096d6e5134573f89c159 -->
 
 將 Claude Code、Codex、Antigravity（`agy`）與 pi 的工作階段依專案整理。即使忘記上次用了哪個工具，也能搜尋對話、繼續工作，或找出某次提示改了哪些檔案。應用程式邏輯和原生介面以 Rust 撰寫，使用 Zed 採用的 [GPUI](https://www.gpui.rs/) 繪製。
 

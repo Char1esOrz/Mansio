@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **简体中文**
 
-<!-- i18n-source: CONTRIBUTING.md @ blob:64bab837930aaf8a0763006635390b8547fc1ae9 -->
+<!-- i18n-source: CONTRIBUTING.md @ blob:caa44d305de526c54ce86e36ac8c8785ee9e875d -->
 
 > 本文译自英文版，内容不一致时以英文版为准。
 
@@ -167,7 +167,7 @@ Mansio 采用 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 双许可证�
 更新工作区版本号和 Cargo.lock，将 CHANGELOG.md 中待发布的内容移到对应的 `## [X.Y.Z]` 标题下，合并到 main。确认本地 main 已同步且工作区干净后，将示例版本号替换成待发布版本。
 
 ```sh
-version=1.0.0-rc.1
+version=1.0.0
 GITHUB_REF_NAME="v$version" scripts/release.sh check
 git tag -a "v$version" -m "Mansio $version"
 git push origin "refs/tags/v$version"

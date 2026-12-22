@@ -163,7 +163,7 @@ Mansio is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
 Update the workspace version and Cargo.lock, move the release notes from Unreleased to a matching `## [X.Y.Z]` heading in CHANGELOG.md, and merge to main. From the clean, updated main branch, run the following with the intended version.
 
 ```sh
-version=1.0.0-rc.1
+version=1.0.0
 GITHUB_REF_NAME="v$version" scripts/release.sh check
 git tag -a "v$version" -m "Mansio $version"
 git push origin "refs/tags/v$version"

@@ -1,11 +1,11 @@
 # Mansio — A native macOS workspace for AI coding agents in pure Rust + GPUI
 
-**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [Download for macOS](https://github.com/Char1esOrz/Mansio/releases)
+**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [Download for macOS](https://github.com/Char1esOrz/Mansio/releases/latest)
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 [![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](#requirements)
 [![Built with Rust](https://img.shields.io/badge/built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
-[![Status: RC 1](https://img.shields.io/badge/status-RC%201-blue.svg)](#project-status)
+[![Status: Stable](https://img.shields.io/badge/status-stable-brightgreen.svg)](#project-status)
 
 **One macOS window for Claude Code, Codex, Antigravity and pi.**
 
@@ -86,7 +86,7 @@ Chat and CLI views are available for Claude Code, Codex and Antigravity. pi and 
 
 ## Project Status
 
-**1.0.0-rc.1** is available to build from source on macOS. You can build and run it locally without an Apple Developer account. Downloads are not notarized by Apple.
+**1.0.0** is the first stable release for Apple silicon and Intel Macs. You can build and run it locally without an Apple Developer account. Downloads are not notarized by Apple.
 
 ## Requirements
 
