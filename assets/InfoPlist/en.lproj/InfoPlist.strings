@@ -1,0 +1,7 @@
+"NSLocalNetworkUsageDescription" = "Agents that run in Mansio reach servers and devices on your network.";
+"NSAppleEventsUsageDescription" = "An agent that runs in Mansio wants to control another app.";
+"NSDesktopFolderUsageDescription" = "Mansio or an agent that runs in it wants to open files in this folder.";
+"NSDocumentsFolderUsageDescription" = "Mansio or an agent that runs in it wants to open files in this folder.";
+"NSDownloadsFolderUsageDescription" = "Mansio or an agent that runs in it wants to open files in this folder.";
+"NSNetworkVolumesUsageDescription" = "Mansio or an agent that runs in it wants to open files on this network volume.";
+"NSRemovableVolumesUsageDescription" = "Mansio or an agent that runs in it wants to open files on this volume.";

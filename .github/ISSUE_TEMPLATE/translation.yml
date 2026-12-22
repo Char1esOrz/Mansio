@@ -1,0 +1,29 @@
+name: Translation / 翻译
+description: Propose a new language, volunteer as a language maintainer, or report a translation issue. / 提议新语言、申请成为语言维护者，或报告翻译问题。
+labels: ["i18n"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type / 类型
+      options:
+        - New language / 新增语言
+        - Language maintainer / 申请成为语言维护者
+        - Translation error / 翻译错误
+        - Missing or untranslatable string / 缺失或无法翻译的文案
+    validations:
+      required: true
+  - type: input
+    id: locale
+    attributes:
+      label: Language tag (BCP 47) / 语言标签
+      placeholder: ja, zh-TW, pt-BR, …
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / 详情
+      description: For errors, include the message ID or file path and the suggested text. / 翻译错误请附上消息 ID 或文件路径，以及建议的文字。
+    validations:
+      required: true

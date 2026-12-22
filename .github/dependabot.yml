@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned: GPUI and its component library change together.
+      - dependency-name: gpui-kit
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

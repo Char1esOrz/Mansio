@@ -1,0 +1,39 @@
+[package]
+name = "mansio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "A waystation for your terminal coding agents."
+
+[dependencies]
+mansio-i18n = { path = "../i18n" }
+mansio-term = { path = "../term" }
+mansio-agents = { path = "../agents" }
+mansio-snapshot = { path = "../snapshot" }
+mansio-acp = { path = "../acp" }
+mansio-agy = { path = "../agy" }
+mansio-claude = { path = "../claude" }
+mansio-codex = { path = "../codex" }
+gpui-kit.workspace = true
+futures.workspace = true
+log.workspace = true
+env_logger.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+shlex = "2"
+uuid.workspace = true
+base64.workspace = true
+syntect.workspace = true
+two-face.workspace = true
+libc.workspace = true
+similar.workspace = true
+objc2.workspace = true
+objc2-app-kit.workspace = true
+objc2-foundation.workspace = true
+objc2-user-notifications.workspace = true
+objc2-web-kit.workspace = true
+block2.workspace = true
+anyhow.workspace = true

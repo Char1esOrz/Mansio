@@ -1,0 +1,13 @@
+[package]
+name = "mansio-claude"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Serves Claude Code to Mansio's chat view: runs the official `claude` in its structured mode, as the desktop app does, and speaks the Agent Client Protocol to Mansio."
+
+[dependencies]
+log.workspace = true
+mansio-agents = { path = "../agents" }
+serde_json.workspace = true
+uuid.workspace = true

@@ -1,0 +1,50 @@
+# Build output and local distributions
+/target/
+/dist/
+**/*.rs.bk
+/*.app/
+/*.dmg
+/*.pkg
+/Mansio-*.zip
+/Mansio-*.sha256
+
+# macOS and editors
+.DS_Store
+.AppleDouble
+._*
+.idea/
+.vscode/
+*.swp
+__pycache__/
+
+# Private development notes and local agent preferences
+/HANDOFF.md
+/.claude/
+/.codex/
+/.cursor/
+
+# Credentials and signing material
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.key
+*.pem
+*.mobileprovision
+*.keychain-db
+
+# Runtime data when MANSIO_DATA_DIR points at the repository
+/settings.json*
+/agents.json*
+/scheduled.json*
+/quick-actions.json
+/shortcuts.json
+/prices.json
+/usage.db*
+/chats/
+/snapshots/
+/logs/
+/agy/
+*.log
+*.tmp

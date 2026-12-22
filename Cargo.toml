@@ -1,0 +1,110 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+
+[workspace.package]
+version = "1.0.0-rc.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+repository = "https://github.com/Char1esOrz/Mansio"
+homepage = "https://github.com/Char1esOrz/Mansio#readme"
+
+[workspace.dependencies]
+gpui-kit = { version = "=1.1.0", features = ["syntect"] }
+alacritty_terminal = "0.26.0"
+futures = "0.3"
+fluent-bundle = "0.16.0"
+fluent-langneg = "0.13"
+fluent-syntax = "0.12"
+unic-langid = { version = "0.9.6", features = ["macros"] }
+sys-locale = "0.3.2"
+log = "0.4"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+unicode-width = "0.2"
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+regex = "1"
+# Reads the session files that Codex has compressed.
+zstd = { version = "0.14.5", default-features = false }
+# The same versions gpui-kit's `syntect` feature uses, so they are built once.
+syntect = { version = "5.3", default-features = false, features = ["parsing", "default-syntaxes", "regex-fancy"] }
+two-face = { version = "0.4.5", default-features = false, features = ["syntect-fancy"] }
+env_logger = "0.11"
+similar = "2.7"
+toml = "0.8"
+# The versions GPUI uses.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "block2",
+    "objc2-core-foundation",
+    "NSAlert",
+    "NSApplication",
+    "NSBitmapImageRep",
+    "NSButton",
+    "NSControl",
+    "NSDockTile",
+    "NSFont",
+    "NSFontManager",
+    "NSImage",
+    "NSImageRep",
+    "NSOpenPanel",
+    "NSPanel",
+    "NSResponder",
+    "NSSavePanel",
+    "NSView",
+    "NSWindow",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "objc2-core-foundation",
+    "NSArray",
+    "NSBundle",
+    "NSData",
+    "NSDate",
+    "NSDictionary",
+    "NSError",
+    "NSGeometry",
+    "NSKeyValueObserving",
+    "NSObject",
+    "NSProcessInfo",
+    "NSSet",
+    "NSString",
+    "NSURL",
+    "NSURLRequest",
+    "NSURLResponse",
+    "NSValue",
+] }
+objc2-web-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "bitflags",
+    "block2",
+    "objc2-app-kit",
+    "objc2-core-foundation",
+    "WKFrameInfo",
+    "WKNavigation",
+    "WKNavigationAction",
+    "WKNavigationDelegate",
+    "WKNavigationResponse",
+    "WKOpenPanelParameters",
+    "WKPreferences",
+    "WKSnapshotConfiguration",
+    "WKUIDelegate",
+    "WKWebView",
+    "WKWebViewConfiguration",
+    "WKWebsiteDataStore",
+    "WKWindowFeatures",
+] }
+objc2-user-notifications = { version = "0.3", default-features = false, features = [
+    "std",
+    "bitflags",
+    "block2",
+    "UNNotificationSettings",
+    "UNUserNotificationCenter",
+] }
+block2 = "0.6"
+anyhow = "1"

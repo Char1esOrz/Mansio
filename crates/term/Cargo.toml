@@ -1,0 +1,11 @@
+[package]
+name = "mansio-term"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Terminal backend for Mansio: PTY, VT parsing and render snapshots."
+
+[dependencies]
+alacritty_terminal.workspace = true
+log.workspace = true

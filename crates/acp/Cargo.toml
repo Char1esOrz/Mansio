@@ -1,0 +1,13 @@
+[package]
+name = "mansio-acp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Agent Client Protocol client for Mansio: runs an agent's official ACP server and talks JSON-RPC over stdio."
+
+[dependencies]
+futures.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true

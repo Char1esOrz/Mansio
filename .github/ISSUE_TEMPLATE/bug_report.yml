@@ -1,0 +1,62 @@
+name: Bug report / 问题报告
+description: Report something that does not work as expected. / 报告不符合预期的行为。
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search existing issues first.
+        感谢你报告问题。提交前请先搜索是否已有相同的 issue。
+
+        **Security vulnerabilities must not be reported here. See SECURITY.md.**
+        **安全漏洞请勿在此提交，见 SECURITY.md。**
+  - type: textarea
+    id: description
+    attributes:
+      label: Description / 问题描述
+      description: What happened, and what did you expect to happen? / 发生了什么？你期望的结果是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: agents
+    attributes:
+      label: Agents involved / 涉及的 agent
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - Antigravity (agy)
+        - pi
+        - Other / 其他
+        - None / 无关
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions / 版本信息
+      description: Paste Settings → General → Copy Diagnostics, and the output of `<agent> --version` for each agent involved. / 粘贴"设置 → 通用 → 复制诊断信息"的内容，以及每个相关 agent 的 `--version` 输出。
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: UI language / 界面语言
+      options:
+        - English (en-US)
+        - 简体中文 (zh-CN)
+        - Other / 其他
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and screenshots / 日志与截图
+      description: Remove any personal information before posting. Never include tokens or API keys. / 发布前请删除个人信息，切勿包含 token 或 API key。
