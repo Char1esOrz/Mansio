@@ -163,10 +163,12 @@ Mansio is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
 Update the workspace version and Cargo.lock, move the release notes from Unreleased to a matching `## [X.Y.Z]` heading in CHANGELOG.md, and merge to main. From the clean, updated main branch, run the following with the intended version.
 
 ```sh
-version=1.0.0
+version=1.1.0
 GITHUB_REF_NAME="v$version" scripts/release.sh check
 git tag -a "v$version" -m "Mansio $version"
 git push origin "refs/tags/v$version"
 ```
 
 Pushing the tag publishes a GitHub Release after CI and both macOS builds pass. Versions with a suffix such as `-rc.1` are prereleases. Regular branch pushes never publish. For transient failures, rerun failed jobs on the same tag. Never move a published tag.
+
+The publish job uses the MANSIO_UPDATE_KEY repository secret to sign Mansio-update.json with Ed25519. Keep the matching private key outside the repository. The app embeds assets/update-public.pem. Replacing the public key without a transition release breaks updates for existing installations. To check local archives, run scripts/release.sh sign with GITHUB_REF_NAME set and OpenSSL 3+ on PATH, then run cargo test -p mansio signed_distribution -- --ignored. The local signer reads ~/.config/mansio-release/update.pem.

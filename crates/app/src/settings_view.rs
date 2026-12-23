@@ -376,6 +376,16 @@ impl Workspace {
                 .child(detail(t!(cx, "settings-text-size-detail")))
                 .child(section_label(t!(cx, "settings-behavior")))
                 .child(toggle(
+                    "toggle-updates",
+                    t!(cx, "update-auto"),
+                    current.check_updates,
+                    |s| s.check_updates = !s.check_updates,
+                ))
+                .child(switch_detail(format!(
+                    "Mansio {}",
+                    env!("CARGO_PKG_VERSION")
+                )))
+                .child(toggle(
                     "toggle-notifications",
                     t!(cx, "settings-notifications"),
                     current.notifications,

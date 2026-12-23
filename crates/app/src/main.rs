@@ -49,6 +49,7 @@ mod time;
 mod tools;
 mod tools_view;
 mod ui;
+mod updater;
 mod usage_view;
 mod web_view;
 mod workspace;
@@ -62,7 +63,18 @@ use mansio_agents::AgentKind;
 use crate::l10n::t;
 use crate::workspace::{LaunchRequest, Workspace};
 
-actions!(mansio, [Quit, Hide, HideOthers, ShowAll, Minimize, Zoom]);
+actions!(
+    mansio,
+    [
+        CheckUpdates,
+        Quit,
+        Hide,
+        HideOthers,
+        ShowAll,
+        Minimize,
+        Zoom
+    ]
+);
 
 /// The main window, for application-level actions and notification clicks.
 struct MainWindow {
@@ -188,6 +200,11 @@ fn main() {
             terminal_view::init(cx);
             workspace::init(cx);
 
+            cx.on_action(|_: &CheckUpdates, cx| {
+                with_workspace(cx, |workspace, window, cx| {
+                    workspace.check_updates(true, window, cx)
+                });
+            });
             cx.on_action(|_: &Quit, cx| {
                 if cx.has_global::<MainWindow>() {
                     with_workspace(cx, |workspace, window, cx| {

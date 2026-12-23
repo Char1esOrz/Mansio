@@ -229,6 +229,8 @@ pub struct Settings {
     pub snapshots: bool,
     /// Notify when a background session finishes or rings the bell.
     pub notifications: bool,
+    pub check_updates: bool,
+    pub last_update_check: u64,
     /// Have an agent go on by itself once the usage limit that stopped it is reset.
     pub continue_after_limit: bool,
     /// The page about macOS's permissions was shown once.
@@ -292,6 +294,8 @@ impl Default for Settings {
             scrollback: mansio_term::DEFAULT_SCROLLBACK_LINES,
             snapshots: true,
             notifications: true,
+            check_updates: true,
+            last_update_check: 0,
             continue_after_limit: true,
             permissions_shown: false,
             network_asked: false,

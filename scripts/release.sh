@@ -28,9 +28,13 @@ case "${1:-}" in
       shasum -a 256 "$file" > "$file.sha256"
     done
     ;;
+  sign)
+    printf '%s' "$notes" | python3 scripts/sign-update.py "$version"
+    ;;
   publish)
     cd dist
-    files=()
+    test -s Mansio-update.json
+    files=(Mansio-update.json)
     for arch in arm64 x86_64; do
       for ext in dmg zip; do
         file="Mansio-$version-macos-$arch.$ext"
@@ -55,5 +59,5 @@ Apple 芯片请选择 **arm64**，Intel 请选择 **x86_64**。打开 DMG 后将
 
 $notes" "${files[@]}"
     ;;
-  *) echo "Usage: scripts/release.sh check|archive ARCH|publish" >&2; exit 2 ;;
+  *) echo "Usage: scripts/release.sh check|archive ARCH|sign|publish" >&2; exit 2 ;;
 esac

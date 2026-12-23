@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **简体中文**
 
-<!-- i18n-source: CONTRIBUTING.md @ blob:caa44d305de526c54ce86e36ac8c8785ee9e875d -->
+<!-- i18n-source: CONTRIBUTING.md @ blob:452426eea83b5201bf073a8fbfebe70956d2cf8f -->
 
 > 本文译自英文版，内容不一致时以英文版为准。
 
@@ -167,10 +167,12 @@ Mansio 采用 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 双许可证�
 更新工作区版本号和 Cargo.lock，将 CHANGELOG.md 中待发布的内容移到对应的 `## [X.Y.Z]` 标题下，合并到 main。确认本地 main 已同步且工作区干净后，将示例版本号替换成待发布版本。
 
 ```sh
-version=1.0.0
+version=1.1.0
 GITHUB_REF_NAME="v$version" scripts/release.sh check
 git tag -a "v$version" -m "Mansio $version"
 git push origin "refs/tags/v$version"
 ```
 
 推送标签后，CI 和两种架构的 macOS 构建全部通过才会自动发布。带有 `-rc.1` 等后缀的版本会标为预发布。日常分支推送不会发布。遇到临时故障，可在原标签上重跑失败的任务。请勿移动已发布的标签。
+
+发布任务使用仓库密钥 MANSIO_UPDATE_KEY，通过 Ed25519 为 Mansio-update.json 签名。私钥保存在仓库外。应用内置 assets/update-public.pem，直接更换公钥会导致旧版无法验证更新。本地验包时设置 GITHUB_REF_NAME 并确保 PATH 中有 OpenSSL 3 或更高版本，运行 scripts/release.sh sign，再运行 cargo test -p mansio signed_distribution -- --ignored。签名脚本默认读取 ~/.config/mansio-release/update.pem。

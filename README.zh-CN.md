@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [下载 macOS 版](https://github.com/Char1esOrz/Mansio/releases/latest)
 
-<!-- i18n-source: README.md @ blob:421d73f402f301792d20096d6e5134573f89c159 -->
+<!-- i18n-source: README.md @ blob:0d974623d3779239853b0e9a6096c6c76fbd6cc4 -->
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#许可证)
 [![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](#系统要求)
@@ -88,7 +88,9 @@ Claude Code、Codex 和 Antigravity 支持聊天与 CLI 两种视图。pi 与自
 
 ## 项目状态
 
-**1.0.0** 是首个正式版，支持 Apple 芯片和 Intel Mac。本机编译和使用无需 Apple 开发者账号。下载的安装包未经 Apple 公证。
+旧版用户请先手动安装一次 1.1.0。之后可从 **Mansio → 检查更新…** 获取正式版。应用在前台运行时默认每天向 GitHub 请求一次带签名的更新清单，不发送会话或项目文件。可在“设置 → 通用”关闭自动检查。下载和重启均需确认。
+
+**1.1.0** 支持 Apple 芯片和 Intel Mac。本机编译和使用无需 Apple 开发者账号。下载的安装包未经 Apple 公证。
 
 ## 系统要求
 

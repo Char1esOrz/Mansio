@@ -63,6 +63,10 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Sign update manifest
+        env:
+          MANSIO_UPDATE_KEY: ${{ secrets.MANSIO_UPDATE_KEY }}
+        run: scripts/release.sh sign
       - env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/release.sh publish

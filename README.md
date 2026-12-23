@@ -86,7 +86,9 @@ Chat and CLI views are available for Claude Code, Codex and Antigravity. pi and 
 
 ## Project Status
 
-**1.0.0** is the first stable release for Apple silicon and Intel Macs. You can build and run it locally without an Apple Developer account. Downloads are not notarized by Apple.
+Install 1.1.0 manually once. Then choose **Mansio → Check for Updates…**. By default the app requests a signed manifest from GitHub once a day while active. Disable this in Settings → General. Sessions and project files are never included. Only stable releases are offered. Download and restart each require confirmation.
+
+**1.1.0** supports Apple silicon and Intel Macs. You can build and run it locally without an Apple Developer account. Downloads are not notarized by Apple.
 
 ## Requirements
 

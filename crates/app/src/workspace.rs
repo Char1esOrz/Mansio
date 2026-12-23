@@ -383,6 +383,7 @@ pub struct Workspace {
     /// When usage was last added to the ledger.
     pub(crate) usage_recorded: Option<Instant>,
     pub(crate) installed: Option<HashSet<AgentKind>>,
+    pub(crate) updating: bool,
     pub(crate) cli_tools: crate::cli_updates::Tools,
     pub(crate) limits: crate::limits_view::LimitsState,
     pub(crate) tool_editor: crate::tools_view::Editor,
@@ -563,6 +564,7 @@ impl Workspace {
             last_scan: None,
             usage_recorded: None,
             installed: None,
+            updating: false,
             cli_tools: Default::default(),
             limits: Default::default(),
             tool_editor: Default::default(),
@@ -2169,6 +2171,9 @@ impl Workspace {
     }
 
     fn tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.updating && self.window_active && settings::get(cx).check_updates {
+            self.check_updates(false, window, cx);
+        }
         let mut changed = false;
         let now = Instant::now();
         for index in 0..self.tabs.len() {

@@ -2,9 +2,11 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [日本語](README.ja.md) · [下載 macOS 版](https://github.com/Char1esOrz/Mansio/releases/latest)
 
-<!-- i18n-source: README.md @ blob:421d73f402f301792d20096d6e5134573f89c159 -->
+<!-- i18n-source: README.md @ blob:0d974623d3779239853b0e9a6096c6c76fbd6cc4 -->
 
 將 Claude Code、Codex、Antigravity（`agy`）與 pi 的工作階段依專案整理。即使忘記上次用了哪個工具，也能搜尋對話、繼續工作，或找出某次提示改了哪些檔案。應用程式邏輯和原生介面以 Rust 撰寫，使用 Zed 採用的 [GPUI](https://www.gpui.rs/) 繪製。
+
+請先手動安裝 1.1.0，之後可從 **Mansio → 檢查更新…** 取得正式版。每天向 GitHub 自動檢查更新的功能可在設定中關閉。下載和重新啟動都需要確認。
 
 ![示範工作階段、程式碼與專案概覽](docs/images/main-dark.png)
 

@@ -18,6 +18,7 @@ pub fn install(cx: &mut App) {
         Menu {
             name: t!(cx, "app-name").into(),
             items: vec![
+                MenuItem::action(t!(cx, "menu-updates"), crate::CheckUpdates),
                 MenuItem::action(t!(cx, "menu-settings"), OpenSettings),
                 MenuItem::separator(),
                 MenuItem::action(t!(cx, "menu-hide"), Hide),

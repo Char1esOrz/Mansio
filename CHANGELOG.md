@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0]
+
+### Added
+
+- Check for stable updates from the Mansio menu. Daily checks can be disabled in Settings → General. Downloads require confirmation and are verified before installation.
+- Answer Antigravity questions in chat with multiple selections and optional custom text.
+
+### Fixed
+
+- Long approval options now wrap inside the card and scroll in narrow windows.
+
+Install this release manually once to enable future in-app updates.
+
 ## [1.0.0]
 
 ### Languages and documentation
