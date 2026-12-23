@@ -14,6 +14,8 @@ pub struct Dialog {
     pub choices: Vec<Choice>,
     /// Several answers can be ticked, so one key does not answer it.
     pub multiple: bool,
+    /// Some pages advance with Right and reserve Enter for final submission.
+    pub next: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -21,6 +23,8 @@ pub struct Choice {
     /// The key that picks it.
     pub key: char,
     pub label: String,
+    /// None for ordinary answers and the free-form write-in row.
+    pub checked: Option<bool>,
 }
 
 impl Dialog {
@@ -215,19 +219,25 @@ pub fn dialog(rows: &[String]) -> Option<Dialog> {
     for row in &rows[first..footer] {
         match choice(row) {
             Some((number, label)) if number as usize == choices.len() + 1 => {
-                let label = match label
+                let (label, checked) = match label
                     .strip_prefix('[')
                     .and_then(|rest| rest.split_once("] "))
                 {
                     Some((mark, label)) if mark.chars().count() == 1 => {
                         multiple = true;
-                        label
+                        let checked = match mark {
+                            " " => false,
+                            "x" | "X" | "✓" | "✔" | "*" | "●" => true,
+                            _ => return None,
+                        };
+                        (label, Some(checked))
                     }
-                    _ => label,
+                    _ => (label, None),
                 };
                 choices.push(Choice {
                     key: char::from_digit(number, 10)?,
                     label: label.to_owned(),
+                    checked,
                 });
             }
             _ if row.trim().is_empty() => {}
@@ -248,10 +258,17 @@ pub fn dialog(rows: &[String]) -> Option<Dialog> {
         .map(|row| row.trim_end())
         .collect::<Vec<_>>()
         .join("\n");
+    let text = text.trim().to_owned();
+    let last = text
+        .strip_prefix("Question ")
+        .and_then(|t| t.split_once(':'))
+        .and_then(|(count, _)| count.split_once('/'))
+        .is_some_and(|(current, total)| current == total);
     Some(Dialog {
-        text: text.trim().to_owned(),
+        text,
         choices,
         multiple,
+        next: multiple && !last && rows[footer].to_lowercase().contains("→ next"),
     })
 }
 
@@ -368,7 +385,15 @@ pub(crate) mod tests {
             ]
         );
         let several = dialog(&rows(SEVERAL)).unwrap();
-        assert!(several.multiple);
+        assert!(several.multiple && !several.next);
+        assert_eq!(
+            several
+                .choices
+                .iter()
+                .map(|c| c.checked)
+                .collect::<Vec<_>>(),
+            [Some(false), Some(true), None]
+        );
         assert_eq!(several.choices[1].label, "large");
     }
 

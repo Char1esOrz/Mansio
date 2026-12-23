@@ -4,7 +4,8 @@ use std::path::Path;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use mansio_acp::{PermissionRequest, ToolCallUpdate};
+use mansio_acp::{PermissionOption, PermissionRequest, ToolCallUpdate};
+use mansio_agents::AgentKind;
 use serde_json::Value;
 
 use super::{ChatView, Item, icon, merge};
@@ -95,6 +96,26 @@ fn is_long(command: &str) -> bool {
     lines.sum::<usize>() > VISIBLE_LINES
 }
 
+// Keep edits on the pending request. Answering or withdrawing it drops the
+// draft, even when the next question uses exactly the same option IDs.
+fn toggle(option: &mut PermissionOption) {
+    option.kind = match option.kind.as_str() {
+        "checked" => "unchecked",
+        "unchecked" => "checked",
+        _ => return,
+    }
+    .into();
+}
+
+fn selection(options: &[PermissionOption]) -> Option<String> {
+    let keys: String = options
+        .iter()
+        .filter(|o| o.kind == "checked")
+        .map(|o| o.option_id.as_str())
+        .collect();
+    (!keys.is_empty()).then(|| format!("multi:{keys}"))
+}
+
 impl ChatView {
     /// The tool call a request is about: what the chat shows of it, with what the request
     /// adds.
@@ -113,6 +134,64 @@ impl ChatView {
         }
     }
 
+    fn render_checkbox(
+        &self,
+        request: &PermissionRequest,
+        number: usize,
+        option: &PermissionOption,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let request_id = request.request_id.clone();
+        let checked = option.kind == "checked";
+        div()
+            .id(("choice", number))
+            .w_full()
+            .min_w_0()
+            .flex()
+            .items_start()
+            .gap(px(8.))
+            .p(px(6.))
+            .rounded(px(6.))
+            .cursor_pointer()
+            .hover(|s| s.bg(theme::hover()))
+            .child(
+                div()
+                    .flex_none()
+                    .size(px(16.))
+                    .mt(px(2.))
+                    .rounded(px(4.))
+                    .border_1()
+                    .border_color(theme::muted())
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .when(checked, |mark| {
+                        mark.bg(theme::accent())
+                            .border_color(theme::accent())
+                            .child(icon("icons/check.svg", 13., theme::base()))
+                    }),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_size(theme::body())
+                    .text_color(theme::text())
+                    .child(option.name.clone()),
+            )
+            .on_click(cx.listener(move |this, _, _, cx| {
+                if let Some(option) = this
+                    .permissions
+                    .front_mut()
+                    .filter(|r| r.request_id == request_id)
+                    .and_then(|r| r.options.get_mut(number))
+                {
+                    toggle(option);
+                    cx.notify();
+                }
+            }))
+    }
+
     pub(super) fn render_permission(
         &self,
         request: &PermissionRequest,
@@ -129,9 +208,29 @@ impl ChatView {
         // Wrapping the row moves whole buttons. Each label also needs a finite
         // width so a long command can wrap inside its own hit target.
         let mut buttons = div().w_full().flex_none().flex().flex_wrap().gap(px(6.));
+        let multiple = self.agent == Some(AgentKind::Antigravity)
+            && call.kind.as_deref() == Some("question")
+            && request.options.iter().any(|o| o.option_id == "multi:");
+        let mut checks = div().w_full().flex_none().flex().flex_col().gap(px(4.));
         for (number, option) in request.options.iter().enumerate() {
+            if multiple && matches!(option.kind.as_str(), "checked" | "unchecked") {
+                checks = checks.child(self.render_checkbox(request, number, option, cx));
+                continue;
+            }
+            let request_id = request.request_id.clone();
             let id = option.option_id.clone();
-            let allows = option.allows();
+            let submit = multiple && id == "multi:";
+            let disabled = submit && selection(&request.options).is_none();
+            let allows = submit || option.allows();
+            let label = if submit {
+                if option.kind == "next" {
+                    t!(cx, "chat-next-question")
+                } else {
+                    t!(cx, "chat-submit-answers")
+                }
+            } else {
+                self.answer_label(option, cx)
+            };
             buttons = buttons.child(
                 div()
                     .id(("permission", number))
@@ -155,10 +254,33 @@ impl ChatView {
                             .text_color(theme::text())
                             .hover(|style| style.bg(theme::hover()))
                     })
-                    .child(self.answer_label(option, cx))
-                    .on_click(cx.listener(move |this, _, _, cx| this.answer(Some(id.clone()), cx))),
+                    .child(label)
+                    .when(disabled, |button| button.opacity(0.5).cursor_default())
+                    .when(!disabled, |button| {
+                        button.on_click(cx.listener(move |this, _, _, cx| {
+                            let Some(current) = this
+                                .permissions
+                                .front()
+                                .filter(|r| r.request_id == request_id)
+                            else {
+                                return;
+                            };
+                            if submit {
+                                if let Some(answer) = selection(&current.options) {
+                                    this.answer(Some(answer), cx);
+                                }
+                            } else {
+                                this.answer(Some(id.clone()), cx);
+                            }
+                        }))
+                    }),
             );
         }
+        let (scroll_content, actions) = if multiple {
+            (checks, Some(buttons))
+        } else {
+            (buttons, None)
+        };
         let more = asked.files.len().saturating_sub(MAX_FILES);
         let what = div()
             .id("permission-details")
@@ -238,9 +360,10 @@ impl ChatView {
                     .max_h(px(220.))
                     .overflow_y_scroll()
                     .track_scroll(&self.options_scroll)
-                    .child(buttons),
+                    .child(scroll_content),
                 &self.options_scroll,
             ))
+            .children(actions)
     }
 }
 
@@ -249,7 +372,24 @@ mod tests {
     use mansio_acp::ToolCallUpdate;
     use serde_json::{Value, json};
 
-    use super::{asked, is_long, named};
+    use super::{PermissionOption, asked, is_long, named, selection, toggle};
+
+    #[test]
+    fn checkboxes_allow_edits_before_a_single_submission() {
+        let mut options: Vec<PermissionOption> = serde_json::from_value(json!([
+            {"optionId":"1", "kind":"unchecked", "name":"Map"},
+            {"optionId":"2", "kind":"checked", "name":"Chart"},
+            {"optionId":"multi:", "kind":"submit", "name":"Submit"}
+        ]))
+        .unwrap();
+        assert_eq!(selection(&options).as_deref(), Some("multi:2"));
+        toggle(&mut options[0]);
+        assert_eq!(selection(&options).as_deref(), Some("multi:12"));
+        toggle(&mut options[1]);
+        assert_eq!(selection(&options).as_deref(), Some("multi:1"));
+        toggle(&mut options[0]);
+        assert_eq!(selection(&options), None);
+    }
 
     fn call(value: Value) -> ToolCallUpdate {
         serde_json::from_value(value).unwrap()

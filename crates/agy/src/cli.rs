@@ -319,6 +319,7 @@ pub(crate) mod tests {
         pub loses: usize,
         /// A question on the screen, as rows.
         pub asks: Option<String>,
+        pub frames: std::collections::VecDeque<String>,
         /// Opens as soon as something is typed.
         pub asks_next: Option<String>,
         pub busy: bool,
@@ -364,7 +365,7 @@ pub(crate) mod tests {
             let mut state = self.state.lock().unwrap();
             state.keys.push(keys.to_vec());
             if state.asks.is_some() {
-                state.asks = None;
+                state.asks = state.frames.pop_front();
                 return;
             }
             match keys {

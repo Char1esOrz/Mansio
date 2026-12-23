@@ -1010,7 +1010,21 @@ fn put(question: &Question, translator: &Translator, request: u64) -> (Value, Ve
         Question::Dialog(dialog) if dialog.is_question() => {
             let call = json!({"toolCallId": id, "title": dialog.question(), "kind": "question"});
             let mut options: Vec<Value> = Vec::new();
-            if !dialog.multiple {
+            if dialog.multiple {
+                for choice in &dialog.choices {
+                    if let Some(checked) = choice.checked {
+                        options.push(json!({
+                            "optionId": choice.key.to_string(), "name": choice.label,
+                            "kind": if checked { "checked" } else { "unchecked" }
+                        }));
+                    }
+                }
+                options.push(json!({
+                    "optionId": "multi:",
+                    "name": if dialog.next { "Next" } else { "Submit" },
+                    "kind": if dialog.next { "next" } else { "submit" }
+                }));
+            } else {
                 options.extend(
                     dialog
                         .choices
@@ -1097,10 +1111,90 @@ fn asked_for(text: &str) -> String {
     }
 }
 
+/// The chat sends the final set, not a stream of clicks. Each key must produce
+/// exactly the expected screen before another key can be sent.
+fn answer_multiple(cli: &dyn Cli, dialog: &Dialog, keys: &str) {
+    if keys.is_empty()
+        || !keys.chars().all(|key| {
+            dialog
+                .choices
+                .iter()
+                .any(|c| c.key == key && c.checked.is_some())
+        })
+    {
+        return;
+    }
+    let mut expected = dialog.clone();
+    let matches = |rows: &[String], page: &Dialog, cursor: char| {
+        screen::selected(rows) == Some(cursor) && screen::dialog(rows).as_ref() == Some(page)
+    };
+    for (index, choice) in dialog.choices.iter().enumerate() {
+        let Some(checked) = choice.checked else {
+            continue;
+        };
+        let wanted = keys.contains(choice.key);
+        if checked == wanted {
+            continue;
+        }
+        let rows = cli.screen();
+        let Some(mut pos) = screen::selected(&rows)
+            .and_then(|key| dialog.choices.iter().position(|c| c.key == key))
+        else {
+            return;
+        };
+        while pos != index {
+            if !matches(&cli.screen(), &expected, dialog.choices[pos].key) {
+                return;
+            }
+            if pos < index {
+                cli.press(b"\x1b[B");
+                pos += 1;
+            } else {
+                cli.press(b"\x1b[A");
+                pos -= 1;
+            }
+            if wait(cli, CHANGES_IN, |rows| {
+                matches(rows, &expected, dialog.choices[pos].key).then_some(())
+            })
+            .is_none()
+            {
+                return;
+            }
+        }
+        if !matches(&cli.screen(), &expected, choice.key) {
+            return;
+        }
+        cli.press(b" ");
+        expected.choices[index].checked = Some(wanted);
+        if wait(cli, CHANGES_IN, |rows| {
+            matches(rows, &expected, choice.key).then_some(())
+        })
+        .is_none()
+        {
+            return;
+        }
+    }
+    if screen::dialog(&cli.screen()).as_ref() == Some(&expected) {
+        cli.press(if dialog.next { b"\x1b[C" } else { b"\r" });
+        wait(cli, CLOSES_IN, |rows| {
+            (screen::dialog(rows).as_ref() != Some(&expected)).then_some(())
+        });
+    }
+}
+
 /// Presses the key of an answer, if the same question is still on the screen.
 fn answer_dialog(cli: &dyn Cli, dialog: &Dialog, option: Option<&str>) {
     let is_same = |rows: &[String]| screen::dialog(rows).as_ref() == Some(dialog);
     if !is_same(&cli.screen()) {
+        return;
+    }
+    if dialog.is_question()
+        && dialog.multiple
+        && let Some(answer) = option.filter(|&id| id != SKIP)
+    {
+        if let Some(keys) = answer.strip_prefix("multi:") {
+            answer_multiple(cli, dialog, keys);
+        }
         return;
     }
     let refusal = || {
@@ -1409,6 +1503,89 @@ mod tests {
     }
 
     const QUESTION: &str = "Requesting permission for:\n   rm -r build\nRun this command?\n> 1. Yes, run command\n  2. Yes, and always allow in this conversation\n  3. No, cancel\n  ↑/↓ Navigate · tab Amend";
+
+    const MULTI: &str = "Question 2/4: 哪些内容？\n  1. [ ] 地图\n> 2. [x] 图表\n  3. [ ] 路线\n  4. Write-in...\n  ↑/↓ Navigate · space Toggle · → Next · enter Submit All";
+
+    #[test]
+    fn multiple_answers_preserve_checks_and_advance_only_after_verification() {
+        let cli = Fake::default();
+        cli.state.lock().unwrap().asks = Some(MULTI.into());
+        let page = screen::dialog(&cli.screen()).unwrap();
+        let (_, options) = put(&Question::Dialog(page.clone()), &Translator::default(), 1);
+        assert_eq!(
+            options
+                .iter()
+                .map(|v| v["kind"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            [
+                "unchecked",
+                "checked",
+                "unchecked",
+                "next",
+                "cli",
+                "reject_once"
+            ]
+        );
+        assert_eq!(options[0]["name"], "地图");
+        assert_eq!(options[3]["optionId"], "multi:");
+        for bad in ["multi:", "multi:14", "1"] {
+            answer_dialog(&cli, &page, Some(bad));
+        }
+        assert!(cli.state.lock().unwrap().keys.is_empty());
+        let final_page = MULTI.replace("2/4", "4/4").replace("→ Next · ", "");
+        cli.state.lock().unwrap().asks = Some(final_page);
+        answer_dialog(&cli, &page, Some("multi:13"));
+        assert!(cli.state.lock().unwrap().keys.is_empty());
+        let last = screen::dialog(&cli.screen()).unwrap();
+        answer_dialog(&cli, &last, Some("multi:2"));
+        assert_eq!(cli.state.lock().unwrap().keys, [b"\r".to_vec()]);
+    }
+
+    #[test]
+    fn multiple_answers_navigate_toggle_and_move_to_next_question() {
+        let cli = Fake::default();
+        {
+            let mut state = cli.state.lock().unwrap();
+            state.asks = Some(MULTI.into());
+            // Frames returned after each key, including a deselection.
+            let first = MULTI.replace("> 2.", "  2.").replace("  1.", "> 1.");
+            let checked = first.replace("[ ] 地图", "[✓] 地图");
+            let second = MULTI.replace("[ ] 地图", "[x] 地图");
+            let unchecked = second.replace("[x] 图表", "[ ] 图表");
+            let third = unchecked.replace("> 2.", "  2.").replace("  3.", "> 3.");
+            let both = third.replace("[ ] 路线", "[x] 路线");
+            state.frames = [first, checked, second, unchecked, third, both].into();
+        }
+        let page = screen::dialog(&cli.screen()).unwrap();
+        answer_dialog(&cli, &page, Some("multi:13"));
+        let state = cli.state.lock().unwrap();
+        let keys: Vec<_> = state.keys.iter().map(Vec::as_slice).collect();
+        assert_eq!(
+            keys,
+            [
+                b"\x1b[A".as_slice(),
+                b" ",
+                b"\x1b[B",
+                b" ",
+                b"\x1b[B",
+                b" ",
+                b"\x1b[C"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_changed_question_stops_a_partial_answer_before_submit() {
+        let cli = Fake::default();
+        {
+            let mut state = cli.state.lock().unwrap();
+            state.asks = Some(MULTI.into());
+            state.frames.push_back(MULTI.replace("2/4", "3/4"));
+        }
+        let page = screen::dialog(&cli.screen()).unwrap();
+        answer_dialog(&cli, &page, Some("multi:3"));
+        assert_eq!(cli.state.lock().unwrap().keys, [b" ".to_vec()]);
+    }
 
     #[test]
     fn questions_are_asked_answered_and_withdrawn() {
