@@ -32,7 +32,7 @@ regex = "1"
 zstd = { version = "0.14.5", default-features = false }
 # The same versions gpui-kit's `syntect` feature uses, so they are built once.
 syntect = { version = "5.3", default-features = false, features = ["parsing", "default-syntaxes", "regex-fancy"] }
-two-face = { version = "0.4.5", default-features = false, features = ["syntect-fancy"] }
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-fancy"] }
 env_logger = "0.11"
 similar = "2.7"
 toml = "0.8"
