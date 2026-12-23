@@ -43,7 +43,7 @@ jobs:
         env:
           MANSIO_TARGET: ${{ matrix.target }}
         run: scripts/release.sh archive "${{ matrix.arch }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.arch }}
           path: dist/Mansio-*
