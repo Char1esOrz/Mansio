@@ -274,6 +274,7 @@ chat-plan = 計劃
 chat-permission = agent 請求你的批准
 chat-question = agent 有個問題要問你
 chat-question-unclear = agent 正在等你，它問的內容只能在 CLI 裡回答。
+chat-write-in = 其他答案或補充說明
 chat-submit-answers = 提交答案
 chat-next-question = 下一題
 chat-skip-question = 跳過

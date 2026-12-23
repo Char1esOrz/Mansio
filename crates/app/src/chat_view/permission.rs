@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use mansio_acp::{PermissionOption, PermissionRequest, ToolCallUpdate};
@@ -107,16 +108,54 @@ fn toggle(option: &mut PermissionOption) {
     .into();
 }
 
-fn selection(options: &[PermissionOption]) -> Option<String> {
+fn selection(options: &[PermissionOption], text: &str) -> Option<String> {
     let keys: String = options
         .iter()
         .filter(|o| o.kind == "checked")
         .map(|o| o.option_id.as_str())
         .collect();
-    (!keys.is_empty()).then(|| format!("multi:{keys}"))
+    let text = text.trim();
+    if text.is_empty() {
+        (!keys.is_empty()).then(|| format!("multi:{keys}"))
+    } else {
+        Some(format!("multi:{keys}:{text}"))
+    }
+}
+
+pub(super) struct WriteIn {
+    input: Entity<InputState>,
+    _subscription: Subscription,
 }
 
 impl ChatView {
+    pub(super) fn prepare_write_in(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let offered = self.agent == Some(AgentKind::Antigravity)
+            && self.permissions.front().is_some_and(|r| {
+                r.tool_call.kind.as_deref() == Some("question")
+                    && r.options.iter().any(|o| o.option_id == "write-in")
+            });
+        if !offered {
+            self.write_in = None;
+        } else if self.write_in.is_none() {
+            let input =
+                cx.new(|cx| InputState::new(window, cx).placeholder(t!(cx, "chat-write-in")));
+            let subscription = cx.subscribe(&input, |_, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            });
+            self.write_in = Some(WriteIn {
+                input,
+                _subscription: subscription,
+            });
+        }
+    }
+
+    fn selected_answers(&self, request: &PermissionRequest, cx: &App) -> Option<String> {
+        let text = self.write_in.as_ref().map(|w| w.input.read(cx).value());
+        selection(&request.options, text.as_deref().unwrap_or_default())
+    }
+
     /// The tool call a request is about: what the chat shows of it, with what the request
     /// adds.
     fn requested(&self, request: &PermissionRequest) -> ToolCallUpdate {
@@ -208,9 +247,18 @@ impl ChatView {
         // Wrapping the row moves whole buttons. Each label also needs a finite
         // width so a long command can wrap inside its own hit target.
         let mut buttons = div().w_full().flex_none().flex().flex_wrap().gap(px(6.));
-        let multiple = self.agent == Some(AgentKind::Antigravity)
+        let questionnaire = self.agent == Some(AgentKind::Antigravity)
             && call.kind.as_deref() == Some("question")
-            && request.options.iter().any(|o| o.option_id == "multi:");
+            && request
+                .options
+                .iter()
+                .any(|o| matches!(o.option_id.as_str(), "multi:" | "write-in"));
+        let multiple = questionnaire
+            && request
+                .options
+                .iter()
+                .any(|o| matches!(o.kind.as_str(), "checked" | "unchecked"));
+        let mut preset_buttons = None;
         let mut checks = div().w_full().flex_none().flex().flex_col().gap(px(4.));
         for (number, option) in request.options.iter().enumerate() {
             if multiple && matches!(option.kind.as_str(), "checked" | "unchecked") {
@@ -219,8 +267,12 @@ impl ChatView {
             }
             let request_id = request.request_id.clone();
             let id = option.option_id.clone();
-            let submit = multiple && id == "multi:";
-            let disabled = submit && selection(&request.options).is_none();
+            let submit = questionnaire && matches!(id.as_str(), "multi:" | "write-in");
+            if submit && !multiple {
+                preset_buttons = Some(buttons);
+                buttons = div().w_full().flex_none().flex().flex_wrap().gap(px(6.));
+            }
+            let disabled = submit && self.selected_answers(request, cx).is_none();
             let allows = submit || option.allows();
             let label = if submit {
                 if option.kind == "next" {
@@ -266,7 +318,7 @@ impl ChatView {
                                 return;
                             };
                             if submit {
-                                if let Some(answer) = selection(&current.options) {
+                                if let Some(answer) = this.selected_answers(current, cx) {
                                     this.answer(Some(answer), cx);
                                 }
                             } else {
@@ -276,8 +328,8 @@ impl ChatView {
                     }),
             );
         }
-        let (scroll_content, actions) = if multiple {
-            (checks, Some(buttons))
+        let (scroll_content, actions) = if questionnaire {
+            (preset_buttons.unwrap_or(checks), Some(buttons))
         } else {
             (buttons, None)
         };
@@ -363,6 +415,7 @@ impl ChatView {
                     .child(scroll_content),
                 &self.options_scroll,
             ))
+            .children(self.write_in.as_ref().map(|w| Input::new(&w.input)))
             .children(actions)
     }
 }
@@ -382,13 +435,18 @@ mod tests {
             {"optionId":"multi:", "kind":"submit", "name":"Submit"}
         ]))
         .unwrap();
-        assert_eq!(selection(&options).as_deref(), Some("multi:2"));
+        assert_eq!(selection(&options, "").as_deref(), Some("multi:2"));
         toggle(&mut options[0]);
-        assert_eq!(selection(&options).as_deref(), Some("multi:12"));
+        assert_eq!(selection(&options, "").as_deref(), Some("multi:12"));
+        assert_eq!(
+            selection(&options, " 其他: 紫色 ").as_deref(),
+            Some("multi:12:其他: 紫色")
+        );
         toggle(&mut options[1]);
-        assert_eq!(selection(&options).as_deref(), Some("multi:1"));
+        assert_eq!(selection(&options, "").as_deref(), Some("multi:1"));
         toggle(&mut options[0]);
-        assert_eq!(selection(&options), None);
+        assert_eq!(selection(&options, "紫色").as_deref(), Some("multi::紫色"));
+        assert_eq!(selection(&options, "   "), None);
     }
 
     fn call(value: Value) -> ToolCallUpdate {

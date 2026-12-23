@@ -259,6 +259,7 @@ chat-plan = 計画
 chat-permission = 承認が求められています
 chat-question = エージェントからの質問
 chat-question-unclear = エージェントが応答を待っています。この質問には CLI でのみ回答できます。
+chat-write-in = その他の回答・補足
 chat-submit-answers = 回答を送信
 chat-next-question = 次の質問
 chat-skip-question = スキップ

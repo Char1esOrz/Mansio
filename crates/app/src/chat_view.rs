@@ -363,6 +363,7 @@ pub struct ChatView {
     permissions: std::collections::VecDeque<PermissionRequest>,
     permission_scroll: ScrollHandle,
     options_scroll: ScrollHandle,
+    write_in: Option<permission::WriteIn>,
     usage: Option<(u64, u64)>,
     turn_usage: Option<TurnUsage>,
     /// The agent's own split of the context, when it reports one.
@@ -592,6 +593,7 @@ impl ChatView {
             permissions: Default::default(),
             permission_scroll: ScrollHandle::new(),
             options_scroll: ScrollHandle::new(),
+            write_in: None,
             usage: None,
             turn_usage: None,
             categories: None,
@@ -2533,7 +2535,8 @@ impl ChatView {
         true
     }
 
-    fn reset_permission_scroll(&self) {
+    fn reset_permission_scroll(&mut self) {
+        self.write_in = None;
         self.permission_scroll.set_offset(Point::default());
         self.options_scroll.set_offset(Point::default());
     }
@@ -3715,6 +3718,7 @@ impl Render for ChatView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The caret can move into or out of a mention without the text changing.
         self.update_mention(cx);
+        self.prepare_write_in(window, cx);
         let view = cx.entity().downgrade();
         let list = MessageScroller::new(
             "chat-messages",

@@ -312,6 +312,7 @@ chat-plan = Plan
 chat-permission = The agent asks for your approval
 chat-question = The agent has a question for you
 chat-question-unclear = The agent is waiting for you. What it asks can only be answered in the CLI.
+chat-write-in = Other answer or additional details
 chat-submit-answers = Submit answers
 chat-next-question = Next question
 chat-skip-question = Skip

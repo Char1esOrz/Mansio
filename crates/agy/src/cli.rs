@@ -320,6 +320,7 @@ pub(crate) mod tests {
         /// A question on the screen, as rows.
         pub asks: Option<String>,
         pub frames: std::collections::VecDeque<String>,
+        pub pasted: Vec<String>,
         /// Opens as soon as something is typed.
         pub asks_next: Option<String>,
         pub busy: bool,
@@ -387,6 +388,12 @@ pub(crate) mod tests {
                 state.asks = Some(question);
             }
             if state.asks.is_some() {
+                state.pasted.push(text.into());
+                if state.loses == 0
+                    && let Some(editor) = state.asks.as_mut()
+                {
+                    *editor = editor.replace("Your answer:", &format!("Your answer:\n  {text}"));
+                }
                 return true;
             }
             let text = if state.loses > 0 {

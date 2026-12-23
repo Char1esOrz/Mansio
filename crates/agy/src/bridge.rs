@@ -719,7 +719,9 @@ impl Bridge {
             Some(Question::Dialog(dialog))
         } else if let Some(approval) = screen::approval(rows) {
             Some(Question::Approval(approval))
-        } else if session.state.tool_confirmation_pending && screen::composer(rows).is_none() {
+        } else if (session.state.tool_confirmation_pending || screen::write_in_rows(rows).is_some())
+            && screen::composer(rows).is_none()
+        {
             Some(Question::Unclear)
         } else {
             None
@@ -1010,6 +1012,7 @@ fn put(question: &Question, translator: &Translator, request: u64) -> (Value, Ve
         Question::Dialog(dialog) if dialog.is_question() => {
             let call = json!({"toolCallId": id, "title": dialog.question(), "kind": "question"});
             let mut options: Vec<Value> = Vec::new();
+            let write_in = dialog.write_in();
             if dialog.multiple {
                 for choice in &dialog.choices {
                     if let Some(checked) = choice.checked {
@@ -1019,24 +1022,27 @@ fn put(question: &Question, translator: &Translator, request: u64) -> (Value, Ve
                         }));
                     }
                 }
-                options.push(json!({
-                    "optionId": "multi:",
-                    "name": if dialog.next { "Next" } else { "Submit" },
-                    "kind": if dialog.next { "next" } else { "submit" }
-                }));
             } else {
                 options.extend(
                     dialog
                         .choices
                         .iter()
-                        .filter(|choice| !choice.label.starts_with("Write-in"))
-                        .map(|choice| {
+                        .enumerate()
+                        .filter(|(i, _)| Some(*i) != write_in)
+                        .map(|(_, choice)| {
                             json!({
                                 "optionId": choice.key.to_string(),
                                 "name": choice.label, "kind": "answer"
                             })
                         }),
                 );
+            }
+            if dialog.multiple || write_in.is_some() {
+                options.push(json!({
+                    "optionId": if write_in.is_some() { "write-in" } else { "multi:" },
+                    "name": if dialog.next { "Next" } else { "Submit" },
+                    "kind": if dialog.next { "next" } else { "submit" }
+                }));
             }
             options.push(show);
             options.push(json!({"optionId": SKIP, "name": "Skip", "kind": "reject_once"}));
@@ -1111,23 +1117,85 @@ fn asked_for(text: &str) -> String {
     }
 }
 
-/// The chat sends the final set, not a stream of clicks. Each key must produce
-/// exactly the expected screen before another key can be sent.
-fn answer_multiple(cli: &dyn Cli, dialog: &Dialog, keys: &str) {
-    if keys.is_empty()
-        || !keys.chars().all(|key| {
-            dialog
-                .choices
-                .iter()
-                .any(|c| c.key == key && c.checked.is_some())
-        })
-    {
-        return;
-    }
-    let mut expected = dialog.clone();
+fn move_to_choice(cli: &dyn Cli, expected: &Dialog, index: usize) -> bool {
     let matches = |rows: &[String], page: &Dialog, cursor: char| {
         screen::selected(rows) == Some(cursor) && screen::dialog(rows).as_ref() == Some(page)
     };
+    let rows = cli.screen();
+    let Some(mut pos) =
+        screen::selected(&rows).and_then(|key| expected.choices.iter().position(|c| c.key == key))
+    else {
+        return false;
+    };
+    while pos != index {
+        if !matches(&cli.screen(), expected, expected.choices[pos].key) {
+            return false;
+        }
+        if pos < index {
+            cli.press(b"\x1b[B");
+            pos += 1;
+        } else {
+            cli.press(b"\x1b[A");
+            pos -= 1;
+        }
+        if wait(cli, CHANGES_IN, |rows| {
+            matches(rows, expected, expected.choices[pos].key).then_some(())
+        })
+        .is_none()
+        {
+            return false;
+        }
+    }
+    matches(&cli.screen(), expected, expected.choices[index].key)
+}
+
+fn answer_write_in(cli: &dyn Cli, expected: &Dialog, index: usize, text: &str) {
+    if !move_to_choice(cli, expected, index) {
+        return;
+    }
+    cli.press(b"\r");
+    let echoed = |text: &str| {
+        wait(cli, CHANGES_IN, |rows| {
+            screen::shows_write_in(rows, expected, text).then_some(())
+        })
+        .is_some()
+    };
+    // Enter in the editor advances the question, including checked answers.
+    if echoed("") && cli.paste(text) && echoed(text) {
+        cli.press(b"\r");
+        wait(cli, CLOSES_IN, |rows| {
+            (!screen::shows_write_in(rows, expected, text)).then_some(())
+        });
+    }
+}
+
+/// The chat sends the final set, optionally followed by a colon and a write-in.
+/// Verify every screen transition before sending another key.
+fn answer_multiple(cli: &dyn Cli, dialog: &Dialog, answer: &str) {
+    let (keys, text) = answer.split_once(':').unwrap_or((answer, ""));
+    let write_in = if text.is_empty() {
+        if keys.is_empty() {
+            return;
+        }
+        None
+    } else {
+        if text.trim().is_empty() || text.chars().any(char::is_control) {
+            return;
+        }
+        let Some(index) = dialog.write_in() else {
+            return;
+        };
+        Some(index)
+    };
+    if !keys.chars().all(|key| {
+        dialog
+            .choices
+            .iter()
+            .any(|c| c.key == key && c.checked.is_some())
+    }) {
+        return;
+    }
+    let mut expected = dialog.clone();
     for (index, choice) in dialog.choices.iter().enumerate() {
         let Some(checked) = choice.checked else {
             continue;
@@ -1136,41 +1204,37 @@ fn answer_multiple(cli: &dyn Cli, dialog: &Dialog, keys: &str) {
         if checked == wanted {
             continue;
         }
-        let rows = cli.screen();
-        let Some(mut pos) = screen::selected(&rows)
-            .and_then(|key| dialog.choices.iter().position(|c| c.key == key))
-        else {
-            return;
-        };
-        while pos != index {
-            if !matches(&cli.screen(), &expected, dialog.choices[pos].key) {
-                return;
-            }
-            if pos < index {
-                cli.press(b"\x1b[B");
-                pos += 1;
-            } else {
-                cli.press(b"\x1b[A");
-                pos -= 1;
-            }
-            if wait(cli, CHANGES_IN, |rows| {
-                matches(rows, &expected, dialog.choices[pos].key).then_some(())
-            })
-            .is_none()
-            {
-                return;
-            }
-        }
-        if !matches(&cli.screen(), &expected, choice.key) {
+        if !move_to_choice(cli, &expected, index) {
             return;
         }
         cli.press(b" ");
         expected.choices[index].checked = Some(wanted);
         if wait(cli, CHANGES_IN, |rows| {
-            matches(rows, &expected, choice.key).then_some(())
+            (screen::selected(rows) == Some(choice.key)
+                && screen::dialog(rows).as_ref() == Some(&expected))
+            .then_some(())
         })
         .is_none()
         {
+            return;
+        }
+    }
+    if let Some(index) = write_in {
+        return answer_write_in(cli, &expected, index, text);
+    }
+    // Enter on the write-in row would open its editor instead of submitting.
+    if !dialog.next
+        && let Some(index) = dialog.write_in()
+        && screen::selected(&cli.screen()) == Some(dialog.choices[index].key)
+    {
+        let Some(chosen) = expected
+            .choices
+            .iter()
+            .position(|c| c.checked == Some(true))
+        else {
+            return;
+        };
+        if !move_to_choice(cli, &expected, chosen) {
             return;
         }
     }
@@ -1189,13 +1253,14 @@ fn answer_dialog(cli: &dyn Cli, dialog: &Dialog, option: Option<&str>) {
         return;
     }
     if dialog.is_question()
-        && dialog.multiple
         && let Some(answer) = option.filter(|&id| id != SKIP)
     {
-        if let Some(keys) = answer.strip_prefix("multi:") {
-            answer_multiple(cli, dialog, keys);
+        if let Some(payload) = answer.strip_prefix("multi:") {
+            return answer_multiple(cli, dialog, payload);
         }
-        return;
+        if dialog.multiple {
+            return;
+        }
     }
     let refusal = || {
         dialog
@@ -1527,7 +1592,7 @@ mod tests {
             ]
         );
         assert_eq!(options[0]["name"], "地图");
-        assert_eq!(options[3]["optionId"], "multi:");
+        assert_eq!(options[3]["optionId"], "write-in");
         for bad in ["multi:", "multi:14", "1"] {
             answer_dialog(&cli, &page, Some(bad));
         }
@@ -1585,6 +1650,56 @@ mod tests {
         let page = screen::dialog(&cli.screen()).unwrap();
         answer_dialog(&cli, &page, Some("multi:3"));
         assert_eq!(cli.state.lock().unwrap().keys, [b" ".to_vec()]);
+    }
+
+    #[test]
+    fn write_in_keeps_checks_and_verifies_the_echo_before_enter() {
+        let cli = Fake::default();
+        let start = "Question 1/2: Colors?\n> 1. [ ] Red\n  2. Write-in...\n  ↑/↓ Navigate · → Next · space Toggle · enter Submit · esc Skip";
+        let checked = start.replace("[ ]", "[x]");
+        let moved = checked
+            .replace("> 1.", "  1.")
+            .replace("  2.", "> 2.")
+            .replace("enter Submit", "enter Write-in");
+        let editor = "Question 1/2: Colors?\n  1. [x] Red\n> 2. Write-in...\n  Your answer:\n  enter Submit · esc Back";
+        {
+            let mut state = cli.state.lock().unwrap();
+            state.asks = Some(start.into());
+            state.frames = [checked, moved, editor.into()].into();
+        }
+        let page = screen::dialog(&cli.screen()).unwrap();
+        answer_dialog(&cli, &page, Some("multi:1:其他: 紫色"));
+        let state = cli.state.lock().unwrap();
+        assert_eq!(state.pasted, ["其他: 紫色"]);
+        let keys: Vec<_> = state.keys.iter().map(Vec::as_slice).collect();
+        assert_eq!(keys, [b" ".as_slice(), b"\x1b[B", b"\r", b"\r"]);
+    }
+
+    #[test]
+    fn write_in_alone_on_a_single_choice_and_no_submit_after_an_incorrect_echo() {
+        let start = "Question 2/2: Fruit?\n  1. Apple\n> 2. Write-in...\n  ↑/↓ Navigate · enter Write-in · esc Skip";
+        let editor = "Question 2/2: Fruit?\n  1. Apple\n> 2. Write-in...\n  Your answer:\n  enter Submit All · esc Back";
+        for loses in [0, 1] {
+            let cli = Fake::default();
+            {
+                let mut state = cli.state.lock().unwrap();
+                state.asks = Some(start.into());
+                state.frames.push_back(editor.into());
+                state.loses = loses;
+            }
+            let page = screen::dialog(&cli.screen()).unwrap();
+            let (_, options) = put(&Question::Dialog(page.clone()), &Translator::default(), 1);
+            assert_eq!(options[0]["name"], "Apple");
+            assert_eq!(options[1]["optionId"], "write-in");
+            for bad in ["multi::", "multi::\r", "multi:1:bad", "multi::bad\x1b"] {
+                answer_dialog(&cli, &page, Some(bad));
+            }
+            assert!(cli.state.lock().unwrap().keys.is_empty());
+            answer_dialog(&cli, &page, Some("multi::Mango"));
+            let state = cli.state.lock().unwrap();
+            assert_eq!(state.pasted, ["Mango"]);
+            assert_eq!(state.keys, vec![b"\r".to_vec(); 2 - loses]);
+        }
     }
 
     #[test]

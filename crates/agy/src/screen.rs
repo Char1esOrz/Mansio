@@ -33,6 +33,12 @@ impl Dialog {
         self.text.starts_with("Question ")
     }
 
+    pub fn write_in(&self) -> Option<usize> {
+        self.choices
+            .iter()
+            .position(|c| matches!(c.label.as_str(), "Write-in..." | "Write-in…"))
+    }
+
     /// The question without the count before it.
     pub fn question(&self) -> &str {
         match self.text.split_once(": ") {
@@ -211,12 +217,19 @@ pub fn dialog(rows: &[String]) -> Option<Dialog> {
     {
         return None;
     }
-    let first = rows[..footer]
+    dialog_body(
+        &rows[..footer],
+        rows[footer].to_lowercase().contains("→ next"),
+    )
+}
+
+fn dialog_body(rows: &[String], next: bool) -> Option<Dialog> {
+    let first = rows
         .iter()
         .rposition(|row| choice(row).is_some_and(|(number, _)| number == 1))?;
     let mut choices: Vec<Choice> = Vec::new();
     let mut multiple = false;
-    for row in &rows[first..footer] {
+    for row in &rows[first..] {
         match choice(row) {
             Some((number, label)) if number as usize == choices.len() + 1 => {
                 let (label, checked) = match label
@@ -268,8 +281,59 @@ pub fn dialog(rows: &[String]) -> Option<Dialog> {
         text,
         choices,
         multiple,
-        next: multiple && !last && rows[footer].to_lowercase().contains("→ next"),
+        next: !last && next,
     })
+}
+
+pub fn write_in_rows(rows: &[String]) -> Option<(usize, usize)> {
+    let end = rows.iter().rposition(|r| {
+        let hint = r.trim();
+        hint.starts_with("enter Submit") && hint.ends_with("esc Back")
+    })?;
+    if rows[end + 1..]
+        .iter()
+        .filter(|r| !r.trim().is_empty())
+        .count()
+        > 3
+    {
+        return None;
+    }
+    let start = (0..end).rev().find(|&i| {
+        rows[i].trim() == "Your answer:"
+            && rows[..i]
+                .iter()
+                .rev()
+                .find(|r| !r.trim().is_empty())
+                .and_then(|r| choice(r))
+                .is_some_and(|(_, label)| matches!(label, "Write-in..." | "Write-in…"))
+    })?;
+    Some((start, end))
+}
+
+/// The write-in editor replaces the navigation hints. Reuse the same parser
+/// to verify the question and all check marks above the input before typing.
+pub fn shows_write_in(rows: &[String], expected: &Dialog, text: &str) -> bool {
+    let Some(index) = expected.write_in() else {
+        return false;
+    };
+    let Some((start, end)) = write_in_rows(rows) else {
+        return false;
+    };
+    let page = &rows[..start];
+    if selected(page) != Some(expected.choices[index].key)
+        || dialog_body(page, expected.next).as_ref() != Some(expected)
+    {
+        return false;
+    }
+    // The terminal trims trailing spaces and can wrap at word boundaries.
+    let mut remaining = text;
+    for line in &rows[start + 1..end] {
+        let Some(rest) = remaining.trim_start().strip_prefix(line.trim()) else {
+            return false;
+        };
+        remaining = rest;
+    }
+    remaining.is_empty()
 }
 
 pub fn approval(rows: &[String]) -> Option<Approval> {
