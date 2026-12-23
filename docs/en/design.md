@@ -190,9 +190,11 @@ Agents do not record speed as such, so it is worked out from the times of the re
 
 ### 5.11 Usage limits
 
-`crates/agents/src/limits.rs` asks each agent's own program for the limits of its account, in the way that program offers: `get_usage` in `claude`'s structured mode (with no session saved, and MCP servers and hooks off), `account/rateLimits/read` of `codex app-server`, and `agy usage --json`. None of them sends a message to a model. Each program signs in by itself; Mansio neither reads a token nor calls a vendor's address for this, as section 2 demands. pi has no limits of its own.
+`crates/agents/src/limits.rs` asks each agent's own program for the limits of its account, in the way that program offers: `get_usage` in `claude`'s structured mode (with no session saved, and MCP servers and hooks off), `account/rateLimits/read` of `codex app-server`, and `agy --no-server usage --json`. None of them sends a message to a model. Each program signs in by itself; Mansio neither reads a token nor calls a vendor's address for this, as section 2 demands. pi has no limits of its own.
 
-The answers are brought into one form: groups of models that share limits, and in each the windows of time with the percentage used and the time of the reset. The length of a window comes from the answer, since plans differ. The sidebar shows the two shortest windows of each group that count for every model, and the card shows all of them. Programs are run at launch, every 15 minutes while the window is active, after a turn or on coming back when the figures are older than 5 minutes, and by hand. An agent the user hides is not asked. Figures from an earlier answer stay, with their age, when a later attempt fails.
+The answers are brought into one form: groups of models that share limits, and in each the windows of time with the percentage used and the time of the reset. The length of a window comes from the answer, since plans differ. The sidebar shows the two shortest windows of each group that count for every model, and the card shows all of them. Programs are run at launch, every 15 minutes while the window is active, after a turn or on coming back when the figures are older than 5 minutes, and by hand. Hidden agents are excluded from automatic queries. Figures from an earlier answer stay, with their age, when a later attempt fails.
+
+Opening the interactive agy quota page explicitly requests a fresh reading even if the sidebar group is hidden. The terminal view recognizes the open page after Return, keeps the original PTY alive and offers a separate view of the fresh result. It clears the previous reading before querying and discards late replies from older requests.
 
 ### 5.12 Scheduled tasks
 

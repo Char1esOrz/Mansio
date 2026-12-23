@@ -1182,7 +1182,13 @@ impl Workspace {
         };
         command.working_directory = Some(tab.cwd.clone());
         command.env.extend(settings::agent_env(tab.agent, cx));
-        let view = cx.new(|cx| TerminalView::new(command, window, cx));
+        let view = cx.new(|cx| {
+            let mut view = TerminalView::new(command, window, cx);
+            if tab.shares_cli() {
+                view.watch_agy_usage();
+            }
+            view
+        });
         let tab_id = tab.id;
         tab._view_events =
             Some(
@@ -1926,6 +1932,15 @@ impl Workspace {
         let Some(index) = self.tabs.iter().position(|tab| tab.id == tab_id) else {
             return;
         };
+        if let TerminalViewEvent::AgyUsage(generation) = event {
+            let tab = &self.tabs[index];
+            if tab.shares_cli()
+                && let Some(view) = &tab.view
+            {
+                self.read_usage_page(view.downgrade(), *generation, cx);
+            }
+            return;
+        }
         if *event == TerminalViewEvent::FilesDropped {
             if self.active != Some(index) {
                 self.activate(index, window, cx);
@@ -1944,7 +1959,7 @@ impl Workspace {
             return;
         }
         match event {
-            TerminalViewEvent::FilesDropped => {}
+            TerminalViewEvent::FilesDropped | TerminalViewEvent::AgyUsage(_) => {}
             TerminalViewEvent::Output => {
                 let now = Instant::now();
                 tab.last_output = Some(now);

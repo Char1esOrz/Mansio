@@ -884,6 +884,9 @@ permission-control-detail = Press keys and click in other apps.
 
 ## Limits
 
+agy-current-usage = Current agy account quota
+agy-native-usage = Show original page
+agy-usage-source = Esc to close. This view checks the current login independently. The original page may show a previous account.
 limits-title = Usage limits
 # $count (number)
 limits-window-minutes = { $count } min

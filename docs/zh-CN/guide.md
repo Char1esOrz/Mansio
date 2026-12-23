@@ -2,7 +2,7 @@
 
 [English](../en/guide.md) · **简体中文**
 
-<!-- i18n-source: docs/en/guide.md @ blob:ee10c253ed4c5708839014bcb85f0aa912da7c9b -->
+<!-- i18n-source: docs/en/guide.md @ blob:a9a4291bc8ab561604663bb0b369084cf78f8e33 -->
 
 > 本文译自英文版，内容不一致时以英文版为准。
 
@@ -185,7 +185,9 @@ macOS 会保护部分文件夹和本地网络，在程序第一次使用时询�
 - 卡片底部的链接可在“已用”和“剩余”之间切换。
 - “设置 → Agent”中有同样的选项；什么都不显示时，可以在那里重新打开。
 
-Mansio 会在启动时、使用期间每 15 分钟、agent 完成一轮后，以及你按下卡片中的刷新按钮时查询。查询运行的是各 agent 自己的程序：`claude`、`codex app-server` 和 `agy usage`。不会发送消息，所以不消耗额度。
+Mansio 会在启动时、使用期间每 15 分钟、agent 完成一轮后，以及你按下卡片中的刷新按钮时查询。查询运行的是各 agent 自己的程序：`claude`、`codex app-server` 和 `agy --no-server usage --json`。不会发送消息，所以不消耗额度。
+
+在外部切换 agy 账号后，在标签页的 CLI 视图输入 `/usage`。Mansio 会通过新进程查询当前登录账号的剩余额度。点击「重新读取」可再次查询。「查看原始页面」会显示 agy 自己的面板，其中可能仍有旧账号的数据。按 Esc 关闭面板，会话继续运行。
 
 有哪些额度取决于你的套餐：例如 Codex 免费账号只有一个 30 天的额度。按用量计费的账号没有额度，pi 也没有。
 

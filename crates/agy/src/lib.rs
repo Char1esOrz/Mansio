@@ -24,6 +24,7 @@ pub use bridge::{Setup, serve};
 pub use cli::{Cli, Problem};
 pub use models::{Model, Models};
 pub use rewind::Target;
+pub use screen::shows_usage;
 pub use state::{STATE_ARG, new_file, record, reporting_args};
 
 /// The conversation that the agy which reports to `file` has open.

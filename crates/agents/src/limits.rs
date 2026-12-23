@@ -2,7 +2,7 @@
 //!
 //! Each program is asked in the way it offers for that: `claude` in the structured mode of
 //! the Claude desktop app (`get_usage`), `codex app-server` with
-//! `account/rateLimits/read`, and `agy usage --json`. No message goes to a model, so asking
+//! `account/rateLimits/read`, and `agy --no-server usage --json`. No message goes to a model, so asking
 //! uses nothing up, and each program signs in by itself: Mansio neither sees a credential
 //! nor calls a vendor's server. pi has no limits of its own.
 
@@ -162,7 +162,11 @@ impl Query {
                     self.converse(&["app-server"], &messages, |message| message["id"] == 2)?;
                 codex(&answer)
             }
-            AgentKind::Antigravity => antigravity(&self.output(&["usage", "--json"])?),
+            // A long-lived agy process may still have the previous login's quota.
+            // Read the current login independently of any shared language server.
+            AgentKind::Antigravity => {
+                antigravity(&self.output(&["--no-server", "usage", "--json"])?)
+            }
             AgentKind::Pi | AgentKind::Shell => Err(Error::Unavailable),
         }
     }
@@ -685,6 +689,30 @@ mod tests {
         assert_eq!(window_minutes("soon"), None);
         assert_eq!(window_minutes(""), None);
         assert_eq!(window_minutes("每周"), None);
+    }
+
+    #[test]
+    fn agy_reads_the_current_login_again_after_a_switch() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = std::env::temp_dir().join(format!("mansio-quota-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join("agy");
+        std::fs::write(&program, r#"#!/bin/sh
+test "$*" = "--no-server usage --json" || exit 1
+printf '{"command":{"data":{"groups":[{"buckets":[{"id":"g-5h","window":"5h","remaining_fraction":%s}]}]}}}\n' "$(cat active)"
+"#).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let query = Query {
+            agent: AgentKind::Antigravity,
+            program: program.to_string_lossy().into_owned(),
+            env: Vec::new(),
+            directory: dir.clone(),
+        };
+        for (active, used) in [("0.25", 75.), ("0.90", 10.)] {
+            std::fs::write(dir.join("active"), active).unwrap();
+            assert_eq!(query.run().unwrap().groups[0].windows[0].used, used);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// Asks a script that behaves like the program.

@@ -792,6 +792,9 @@ permission-control-detail = 在其他应用里按键和点击。
 
 ## 额度
 
+agy-current-usage = 当前 agy 登录账号的额度
+agy-native-usage = 查看原始页面
+agy-usage-source = 按 Esc 关闭。此处独立查询当前登录账号，原始页面可能保留之前账号的额度。
 limits-title = 额度
 limits-window-minutes = { $count } 分钟
 limits-window-hours = { $count } 小时

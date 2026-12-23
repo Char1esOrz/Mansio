@@ -169,6 +169,38 @@ fn hints(rows: &[String]) -> &[String] {
     &rows[from..]
 }
 
+/// The interactive /usage and /quota page, not the slash menu, transcript
+/// or a quota warning. agy keeps the title visible when the body scrolls.
+pub fn shows_usage(rows: &[String]) -> bool {
+    // The footer wraps on narrow terminals. It must belong to the area below
+    // the composer, not to a quota panel quoted in a conversation.
+    let Some(close) = rows
+        .iter()
+        .rposition(|r| r.trim_end().ends_with("esc Close"))
+    else {
+        return false;
+    };
+    if rows[close + 1..]
+        .iter()
+        .filter(|r| !r.trim().is_empty())
+        .count()
+        > 2
+    {
+        return false;
+    }
+    let Some(heading) = rows[..close]
+        .iter()
+        .rposition(|r| r.trim() == "└ Models & Quota")
+    else {
+        return false;
+    };
+    rows[heading + 1..=close]
+        .iter()
+        .any(|r| r.trim_start().starts_with("↑/↓ Scroll"))
+        && rules(rows).last().is_some_and(|&line| line < heading)
+        && composer_rows(&rows[..heading]).is_some()
+}
+
 /// Whether agy takes a message: the composer is there and empty, and nothing runs.
 pub fn is_ready(rows: &[String]) -> bool {
     hints(rows)
@@ -400,6 +432,22 @@ pub(crate) mod tests {
     const IDLE: &str = "> earlier\n  an answer\n----\n====\n>\n====\n? for shortcuts      auto · Gemini Neon · low\nmansio";
     const QUESTION: &str = "----\n> Ask me\n? Which color?\nQuestion\n====\nQuestion 1/2: Which color?\n> 1. red\n  2. a green that is\n     rather long\n  3. Write-in...\n  ↑/↓ Navigate · → Next · enter Select · esc Skip\nesc to cancel        Gemini Neon · ⚑ 1 needs you";
     const SEVERAL: &str = "====\nQuestion 2/2: Which sizes?\n> 1. [ ] small\n  2. [x] large\n  3. Write-in...\n  ↑/↓ Navigate · space Toggle · enter Submit All\nesc to cancel";
+
+    #[test]
+    fn detects_usage_only_in_an_open_panel_even_when_hints_wrap() {
+        let page = "====\n>\n====\n└ Models & Quota\nGEMINI MODELS\n  ↑/↓ Scroll · pgup/pgdown Page · ctrl+end Bottom · ctrl+home Top · esc Close\nGemini";
+        assert!(shows_usage(&rows(page)));
+        assert!(shows_usage(&rows(
+            &page.replace(" · ctrl+home", "\n  ctrl+home")
+        )));
+        assert!(!shows_usage(&rows(&format!("{page}\n====\n>\n===="))));
+        assert!(!shows_usage(&rows(
+            &page.replace("Models & Quota", "Commands")
+        )));
+        assert!(!shows_usage(&rows(
+            "====\n> /usage\n====\n> /usage  View model quota usage\n  ↑/↓ Navigate · enter Select"
+        )));
+    }
 
     #[test]
     fn knows_a_used_up_limit() {

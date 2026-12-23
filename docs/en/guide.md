@@ -181,7 +181,9 @@ The bottom of the sidebar shows how much of your accounts' 5-hour and weekly lim
 - The link at the bottom of the card switches between what is used and what is left.
 - The same choices are in Settings → Agents, where you find them when nothing is shown.
 
-Mansio asks when it starts, every 15 minutes while you use it, after an agent's turn, and when you press the button in the card. It runs each agent's own program for that: `claude`, `codex app-server` and `agy usage`. No message is sent, so asking uses nothing up.
+Mansio asks when it starts, every 15 minutes while you use it, after an agent's turn, and when you press the button in the card. It runs each agent's own program for that: `claude`, `codex app-server` and `agy --no-server usage --json`. No message is sent, so asking uses nothing up.
+
+After changing your agy login outside Mansio, open `/usage` in the tab’s CLI view. Mansio queries the current login in a new process and shows the remaining quota. Choose **Read again** to check again or **Show original page** to see agy’s own panel, which can retain values from an earlier login. Esc closes the panel without restarting your session.
 
 Which limits there are depends on your plan: a free Codex account, for example, has one of 30 days. An account billed by use has none, and neither has pi.
 

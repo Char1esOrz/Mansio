@@ -11,6 +11,7 @@ use mansio_agents::limits::{self, Error, Group, Limits, Query, Window as LimitWi
 use crate::l10n::t;
 use crate::locate;
 use crate::settings::{self, Settings};
+use crate::terminal_view::TerminalView;
 use crate::theme;
 use crate::time;
 use crate::ui::{badge, button, icon_button, section_label, switch, tip, with_scrollbar};
@@ -39,6 +40,7 @@ struct Reading {
     error: Option<Error>,
     asked_at: Option<i64>,
     asking: bool,
+    request: u64,
 }
 
 impl Reading {
@@ -67,10 +69,52 @@ impl Reading {
 #[derive(Default)]
 pub(crate) struct LimitsState {
     readings: HashMap<AgentKind, Reading>,
+    next_request: u64,
     open: bool,
     scroll: ScrollHandle,
     /// Where the click was that closed the card, so that it does not open it again.
     closed_by: Option<Point<Pixels>>,
+}
+
+/// A terminal quota page never reuses a previous account's reading.
+pub(crate) enum UsagePage {
+    Loading,
+    Native,
+    Result(Result<Limits, Error>),
+}
+
+impl UsagePage {
+    pub(crate) fn render(&self, cx: &App) -> Div {
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.))
+            .text_size(theme::body())
+            .text_color(theme::muted());
+        match self {
+            Self::Loading => list.child(t!(cx, "limits-reading")),
+            Self::Native => list,
+            Self::Result(Err(error)) => list.child(error_text(error, cx)),
+            Self::Result(Ok(limits)) => {
+                for group in &limits.groups {
+                    list = list
+                        .child(
+                            div()
+                                .text_color(theme::text())
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(group.name.clone().unwrap_or_else(|| "Antigravity".into())),
+                        )
+                        .children(
+                            group
+                                .windows
+                                .iter()
+                                .map(|window| render_limit_window(window, true, cx)),
+                        );
+                }
+                list
+            }
+        }
+    }
 }
 
 /// What a group is called in the settings: `claude`, `agy`, `agy/3p`.
@@ -248,19 +292,54 @@ impl Workspace {
         if !reading.is_due(wait, now) {
             return;
         }
+        self.start_reading(agent, None, cx);
+    }
+
+    pub(crate) fn read_usage_page(
+        &mut self,
+        view: WeakEntity<TerminalView>,
+        generation: u64,
+        cx: &mut Context<Self>,
+    ) {
+        self.start_reading(AgentKind::Antigravity, Some((view, generation)), cx);
+    }
+
+    fn start_reading(
+        &mut self,
+        agent: AgentKind,
+        page: Option<(WeakEntity<TerminalView>, u64)>,
+        cx: &mut Context<Self>,
+    ) {
         let Some(query) = query(agent, cx) else {
             return;
         };
+        let now = now_secs();
+        self.limits.next_request += 1;
+        let request = self.limits.next_request;
+        let reading = self.limits.readings.entry(agent).or_default();
+        if page.is_some() {
+            // Invalidate cached values immediately, even during a background refresh.
+            *reading = Reading::default();
+        }
+        reading.request = request;
         reading.asking = true;
         reading.asked_at = Some(now);
         let task = cx.background_spawn(async move { query.run() });
         cx.spawn(async move |this, cx| {
             let answer = task.await;
             let _ = this.update(cx, |this, cx| {
+                if let Some((view, generation)) = page {
+                    let _ = view.update(cx, |view, cx| {
+                        view.receive_usage(generation, UsagePage::Result(answer.clone()), cx)
+                    });
+                }
                 // Gone when another program was chosen meanwhile.
                 let Some(reading) = this.limits.readings.get_mut(&agent) else {
                     return;
                 };
+                if request != reading.request {
+                    return;
+                }
                 reading.asking = false;
                 match answer {
                     Ok(limits) => {
@@ -576,7 +655,7 @@ impl Workspace {
                 group
                     .windows
                     .iter()
-                    .map(|window| render_limit_window(window, cx)),
+                    .map(|window| render_limit_window(window, false, cx)),
             );
         }
         let status = match reading {
@@ -716,8 +795,8 @@ fn limit_cells(group: &Group, name: Option<String>, cx: &App) -> Div {
         .child(cells)
 }
 
-fn render_limit_window(window: &LimitWindow, cx: &App) -> Div {
-    let left = settings::get(cx).limits_left;
+fn render_limit_window(window: &LimitWindow, usage_page: bool, cx: &App) -> Div {
+    let left = usage_page || settings::get(cx).limits_left;
     let now = now_secs();
     let used = used(window, now);
     let percent = rounded(used, left);
@@ -759,7 +838,9 @@ fn render_limit_window(window: &LimitWindow, cx: &App) -> Div {
                         } else {
                             theme::text()
                         })
-                        .child(if left {
+                        .child(if usage_page {
+                            t!(cx, "limits-left", percent = format!("{:.2}", 100. - used))
+                        } else if left {
                             t!(cx, "limits-left", percent = percent)
                         } else {
                             t!(cx, "limits-used", percent = percent)

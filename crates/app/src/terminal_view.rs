@@ -21,8 +21,10 @@ use mansio_term::{
 };
 
 use crate::l10n::t;
+use crate::limits_view::UsagePage;
 use crate::side_panel::DraggedPath;
 use crate::theme;
+use crate::ui::button;
 
 actions!(terminal, [Copy, Paste, SendTab, SendBackTab]);
 
@@ -91,6 +93,8 @@ pub enum TerminalViewEvent {
     Exited(Option<i32>),
     /// The user pressed Return in the terminal.
     Submitted,
+    /// The built-in agy tab entered /usage. The response belongs to this opening.
+    AgyUsage(u64),
     /// Files were dropped on the terminal; their paths are typed in.
     FilesDropped,
 }
@@ -103,7 +107,43 @@ const HIDDEN_SIZE: TerminalSize = TerminalSize {
     cell_height: 17,
 };
 
+/// Only inspect output briefly after Return, or while the page is open.
+/// Do not intercept typing, send keys, or restart the session.
+#[derive(Default)]
+struct UsageWatch {
+    until: Option<Instant>,
+    page: Option<UsagePage>,
+    generation: u64,
+}
+
+impl UsageWatch {
+    fn refresh(&mut self) -> u64 {
+        self.generation += 1;
+        self.page = Some(UsagePage::Loading);
+        self.generation
+    }
+
+    fn observe(&mut self, screen: impl FnOnce() -> Vec<String>) -> Option<u64> {
+        if self.page.is_none() && self.until.is_none_or(|t| Instant::now() >= t) {
+            return None;
+        }
+        if !mansio_agy::shows_usage(&screen()) {
+            self.page = None;
+            return None;
+        }
+        self.until = None;
+        self.page.is_none().then(|| self.refresh())
+    }
+
+    fn complete(&mut self, generation: u64, page: UsagePage) {
+        if self.generation == generation && matches!(self.page, Some(UsagePage::Loading)) {
+            self.page = Some(page);
+        }
+    }
+}
+
 pub struct TerminalView {
+    usage: Option<UsageWatch>,
     terminal: Option<Terminal>,
     palette: Palette,
     focus_handle: FocusHandle,
@@ -179,6 +219,7 @@ impl TerminalView {
         };
 
         Self {
+            usage: None,
             terminal,
             palette,
             focus_handle,
@@ -216,6 +257,29 @@ impl TerminalView {
         }
     }
 
+    pub(crate) fn watch_agy_usage(&mut self) {
+        self.usage = Some(UsageWatch::default());
+    }
+
+    pub(crate) fn receive_usage(
+        &mut self,
+        generation: u64,
+        page: UsagePage,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(usage) = &mut self.usage {
+            usage.complete(generation, page);
+            cx.notify();
+        }
+    }
+
+    fn submitted(&mut self, cx: &mut Context<Self>) {
+        if let Some(usage) = &mut self.usage {
+            usage.until = Some(Instant::now() + Duration::from_secs(3));
+        }
+        cx.emit(TerminalViewEvent::Submitted);
+    }
+
     fn handle_events(
         &mut self,
         events: Vec<TerminalEvent>,
@@ -245,6 +309,14 @@ impl TerminalView {
                     cx.emit(TerminalViewEvent::Exited(code));
                 }
             }
+        }
+        if self.exited {
+            self.usage = None;
+        } else if output
+            && let (Some(usage), Some(terminal)) = (&mut self.usage, &self.terminal)
+            && let Some(generation) = usage.observe(|| terminal.handle().screen())
+        {
+            cx.emit(TerminalViewEvent::AgyUsage(generation));
         }
         if output {
             cx.emit(TerminalViewEvent::Output);
@@ -306,7 +378,7 @@ impl TerminalView {
             return;
         }
         terminal.paste(text);
-        cx.emit(TerminalViewEvent::Submitted);
+        self.submitted(cx);
         // Some TUIs treat a Return that arrives in the same read as the paste as part of it.
         cx.spawn(async move |this, cx| {
             cx.background_executor()
@@ -358,10 +430,10 @@ impl TerminalView {
             cmd: modifiers.platform,
         };
         if terminal.key(input) {
-            if keystroke.key == "enter" && !modifiers.modified() {
-                cx.emit(TerminalViewEvent::Submitted);
-            }
             terminal.clear_selection();
+            if keystroke.key == "enter" && !modifiers.modified() {
+                self.submitted(cx);
+            }
             cx.stop_propagation();
             cx.notify();
         }
@@ -578,6 +650,81 @@ impl Render for TerminalView {
                         .child(link.uri.clone()),
                 )
             })
+            .when_some(
+                self.usage
+                    .as_ref()
+                    .and_then(|u| u.page.as_ref())
+                    .filter(|page| !matches!(page, UsagePage::Native)),
+                |this, page| {
+                    this.child(
+                        div()
+                            .id("agy-current-usage")
+                            .absolute()
+                            .inset_0()
+                            .occlude()
+                            .bg(theme::surface())
+                            .cursor_default()
+                            .p(px(16.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(12.))
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                            .on_mouse_move(|_, _, cx| cx.stop_propagation())
+                            .on_scroll(|_, _, cx| cx.stop_propagation())
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_wrap()
+                                    .items_center()
+                                    .gap(px(8.))
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .text_size(theme::heading())
+                                            .text_color(theme::text())
+                                            .child(t!(cx, "agy-current-usage")),
+                                    )
+                                    .when(!matches!(page, UsagePage::Loading), |row| {
+                                        row.child(
+                                            button("refresh-usage", t!(cx, "limits-refresh"))
+                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                    if let Some(usage) = &mut this.usage {
+                                                        cx.emit(TerminalViewEvent::AgyUsage(
+                                                            usage.refresh(),
+                                                        ));
+                                                        cx.notify();
+                                                    }
+                                                })),
+                                        )
+                                    })
+                                    .child(
+                                        button("original-usage", t!(cx, "agy-native-usage"))
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                if let Some(usage) = &mut this.usage {
+                                                    usage.page = Some(UsagePage::Native);
+                                                    cx.notify();
+                                                }
+                                            })),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .id("agy-usage-body")
+                                    .flex_1()
+                                    .min_h_0()
+                                    .overflow_y_scroll()
+                                    .child(page.render(cx)),
+                            )
+                            .child(
+                                div()
+                                    .text_size(theme::small())
+                                    .text_color(theme::muted())
+                                    .child(t!(cx, "agy-usage-source")),
+                            ),
+                    )
+                },
+            )
             .when_some(self.status.clone(), |this, status| {
                 this.child(
                     div()
@@ -1292,6 +1439,41 @@ fn to_hsla(color: mansio_term::Rgb) -> Hsla {
 mod tests {
     use super::typed_path;
     use std::path::Path;
+
+    #[test]
+    fn every_quota_opening_starts_fresh_and_ignores_stale_answers() {
+        use super::{Duration, Instant, UsagePage, UsageWatch};
+        use mansio_agents::limits::Limits;
+        let panel = || {
+            "────────────\n>\n────────────\n└ Models & Quota\n  ↑/↓ Scroll · esc Close"
+                .lines()
+                .map(String::from)
+                .collect()
+        };
+        let mut usage = UsageWatch::default();
+        assert_eq!(
+            usage.observe(|| panic!("idle terminal must not be scanned")),
+            None
+        );
+        usage.until = Some(Instant::now() + Duration::from_secs(3));
+        let first = usage.observe(panel).unwrap();
+        assert_eq!(usage.observe(panel), None);
+        usage.observe(Vec::new);
+        usage.complete(first, UsagePage::Result(Ok(Limits::default())));
+        assert!(usage.page.is_none());
+
+        usage.until = Some(Instant::now() + Duration::from_secs(3));
+        let second = usage.observe(panel).unwrap();
+        usage.complete(first, UsagePage::Result(Ok(Limits::default())));
+        assert!(matches!(usage.page, Some(UsagePage::Loading)));
+        usage.complete(second, UsagePage::Result(Ok(Limits::default())));
+        assert!(matches!(usage.page, Some(UsagePage::Result(Ok(_)))));
+        let retry = usage.refresh();
+        assert!(matches!(usage.page, Some(UsagePage::Loading)));
+        usage.page = Some(UsagePage::Native);
+        usage.complete(retry, UsagePage::Result(Ok(Limits::default())));
+        assert!(matches!(usage.page, Some(UsagePage::Native)));
+    }
 
     #[test]
     fn dropped_paths_are_typed_for_a_shell() {

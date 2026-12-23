@@ -743,6 +743,9 @@ permission-control-detail = ほかのアプリでキー入力やクリックを�
 
 ## Usage limits
 
+agy-current-usage = 現在の agy アカウントの利用枠
+agy-native-usage = 元の画面を表示
+agy-usage-source = Esc で閉じます。現在のログイン情報で再取得しています。元の画面には以前のアカウントの値が残っている場合があります。
 limits-title = 使用上限
 limits-window-minutes = { $count } 分
 limits-window-hours = { $count } 時間
