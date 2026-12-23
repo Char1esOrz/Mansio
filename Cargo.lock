@@ -4180,7 +4180,7 @@ name = "mansio"
 version = "1.1.0"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "block2 0.6.2",
  "env_logger",
  "futures",
@@ -4240,7 +4240,7 @@ dependencies = [
 name = "mansio-agy"
 version = "1.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "log",
  "mansio-term",
  "rusqlite",
